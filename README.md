@@ -12,7 +12,7 @@ the game on top. Like both of them, it is GPL-3.0-only ([LICENSE](LICENSE), [LIC
 - **Language:** German (`--lang de`) and English (the build without `--lang`). Each has its screen, its songs' titles
   (in English: SILENT NIGHT, O CHRISTMAS TREE …) and its children's manual, and both are tested. The other languages
   build, but their Christmas-mode words are not translated yet.
-- **At your own risk:** a hobby project, not made or supported by M-VAVE. Installing custom firmware can go wrong;
+- **At your own risk:** a hobby project, not made or supported by M-VAVE. Installing custom firmware can go wrong, up to a bricked FM-1;
   everything here comes without any warranty (GPL-3.0), and nobody involved is liable for damage to an FM-1, lost data or
   anything else that comes from using it.
 - **On a real FM-1:** installed on November 29, 2026 on one of the units sold from autumn 2026 (the logo under the
