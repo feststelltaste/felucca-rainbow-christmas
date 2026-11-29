@@ -81,7 +81,7 @@
   <p class="small">Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener" style="color:inherit">Hügelton Instruments</a>, with its CrispyZebra waveforms, drum voices, Sample Pack and Fukiai icons (MIT).<br>
     Font: Inter Tight (The Inter Project Authors, SIL OFL 1.1). Samples: Versilian Studios VSCO-2 Community Edition and VCSL (CC0 1.0).<br>
     FM6 engine: msfa from Dexed (Google Inc., Pascal Gauthier, Apache-2.0). The package also holds three JieLi AC79 SDK files, uboot.boot, cfg_tool.bin and eq_cfg_hw.bin (JieLi Technology, Apache-2.0). <a href="../../firmware/LICENSING.md" style="color:inherit">Licences</a>: <a href="../../firmware/LICENSE" style="color:inherit">GPL-3.0</a>, <a href="../../firmware/LICENSES/Apache-2.0.txt" style="color:inherit">Apache-2.0</a>, <a href="../../firmware/LICENSES/" style="color:inherit">all</a>.<br>
-    Rainbow mode, the toy for little hands in this fork: <a href="https://github.com/@REPO@" target="_blank" rel="noopener" style="color:inherit">github.com/@REPO@</a>.
+    Christmas mode, the Christmas-song game in this fork, built on Rainbow mode by Josh Bartlett: <a href="https://github.com/@REPO@" target="_blank" rel="noopener" style="color:inherit">github.com/@REPO@</a>.
     With ideas from the r/MVaveFM1 community: u/veecheech (the T-Rex, Skeleton, Rancher, Rodeo, Vacuum and Space Hero, and STRUM),
     u/theskyisfalling1 (note values on the staff), u/lastapoc (WRITE, after Mario Paint), u/nutty_cartoon (chord names,
     GUESS and FOLLOW), u/ReallyLongLake (the switch that swaps out the look-alikes), u/Yablan (CHORDS, lofi chord lessons), u/litomanu (the acid friends),
@@ -177,7 +177,7 @@ Object.assign(TEXT.ja, {
   nameHelp: "名前は USB で FM-1 にだけ送られ、サーバーには送られません。インストール前に入力しておくと、インストールの後で送ります。いつでも接続して「名前を送る」を押せます。空欄で送ると名前を消します。FM-1 本体では: HOME を1秒押したまま ALGORITHM を回します。",
   nameSaved: "保存しました。次の起動からあいさつします: ", nameCleared: "名前を消しました。あいさつは HI! に戻ります。",
   nameBad: "使えるのは A〜Z と空白だけです。", nameFlash: "FM-1 に保存できませんでした。もう一度押してください。",
-  nameNoDevice: "Rainbow mode の FM-1 が見つかりません。USB で接続し、MIDI を使う他のアプリを閉じてから、もう一度押してください。",
+  nameNoDevice: "Christmas mode の FM-1 が見つかりません。USB で接続し、MIDI を使う他のアプリを閉じてから、もう一度押してください。",
   nameNoReply: "FM-1 が応答しません。先にこのバージョンをインストールしてから（古いバージョンは名前に未対応）、もう一度押してください。",
 });
 Object.assign(TEXT.en, {
@@ -185,12 +185,12 @@ Object.assign(TEXT.en, {
   nameHelp: "The name goes over USB to the FM-1 only, never to a server. Type it before installing and it is sent when the install is done, or connect any time and press Send. Sending it empty clears it. On the FM-1 itself: hold HOME for a second, then turn ALGORITHM.",
   nameSaved: "Saved. From the next power-on it says hello to ", nameCleared: "Cleared. The hello goes back to HI!",
   nameBad: "Letters A to Z and spaces only.", nameFlash: "The FM-1 could not save it. Press Send again.",
-  nameNoDevice: "No FM-1 with Rainbow mode found. Connect it by USB, close other apps that use MIDI, and press Send again.",
+  nameNoDevice: "No FM-1 with Christmas mode found. Connect it by USB, close other apps that use MIDI, and press Send again.",
   nameNoReply: "The FM-1 did not answer. Install this version first (older ones have no names), then press Send again.",
 });
 /* the check before installing, M-VAVE's Open firmware, a port under another name and m-bootloader (after
  * fm1-base's installer, Charles Vestal) */
-const APP = "Rainbow mode";
+const APP = "Christmas mode";
 Object.assign(TEXT.ja, {
   confirmInstall: "インストールの前に: 書き込み中、FM-1 の画面には UPDATING と進み具合が出るか、暗いままになります。このページに「完了」と出るまで、USB ケーブルを抜いたり電源を切ったりしないでください。数分かかることがあります。書き込みで " + APP + " に保存したものが消えることがあります。残したいものがあれば、先にエディタでバックアップしてください。続けますか？",
   confirmboot: "ファームウェアの後に m-bootloader を書き込みます。FM-1 はその間にもう一度再起動します。",
@@ -225,9 +225,9 @@ Object.assign(TEXT.en, {
  * not know: no saves, no updates). The key drops it into the chip's own USB boot mode; MvaveFM1Unbricker then writes
  * M-VAVE's firmware back from the computer, and this page installs the fixed version over that. */
 Object.assign(TEXT.ja, {
-  refused: "FM-1 が更新を始めませんでした。何も書き込まれていません。2026 年秋以降の FM-1（前面にロゴがあるもの）は新しいフラッシュチップを積んでいて、古い " + APP + " はそれを知らないため、保存も更新もできません。このページの版では直っていますが、すでにそうなった FM-1 は、下の「更新を受け付けない FM-1 を助ける」を一度だけ行ってください。",
+  refused: "FM-1 が更新を始めませんでした。何も書き込まれていません。2026 年秋以降の FM-1（前面にロゴがあるもの）は新しいフラッシュチップを積んでいて、古い Felucca や Rainbow mode はそれを知らないため、保存も更新もできません。このページの版では直っていますが、すでにそうなった FM-1 は、下の「更新を受け付けない FM-1 を助ける」を一度だけ行ってください。",
   rescueh: "更新を受け付けない FM-1 を助ける",
-  rescuewhy: "2026 年秋以降の FM-1 は新しいフラッシュチップ（UC25HQ80）を積んでいます。古い " + APP + " やほかのカスタムファームウェアはこれを知らず、保存も更新もできなくなります。壊れてはいません。次の手順で戻せます。",
+  rescuewhy: "2026 年秋以降の FM-1 は新しいフラッシュチップ（UC25HQ80）を積んでいます。古い Felucca や Rainbow mode、ほかのカスタムファームウェアはこれを知らず、保存も更新もできなくなります。壊れてはいません。次の手順で戻せます。",
   rescue1: "1. FM-1 を USB でつないだまま、下のボタンを押してください。FM-1 はチップ内蔵の USB ブートモードになり、画面に UBOOT (USB) と出てから暗くなります。何も書き込みません。電源を入れ直せば元に戻ります。",
   rescueGo: "USB ブートモードにする",
   rescue2: "2. パソコンで MvaveFM1Unbricker（無料。初心者向けの手順書あり）を使い、M-VAVE の公式ファームウェアを書き戻します: python3 fm1_unbrick.py restore FM-1.fwsc 。先にフラッシュ全体をバックアップし、書いた内容を 1 バイトずつ確かめます。",
@@ -237,9 +237,9 @@ Object.assign(TEXT.ja, {
   rescueNo: "FM-1 が応答しません。すでに画面が暗く、パソコンに WL82 UBOOT1.00 が見えていれば、手順 2 に進んでください。",
 });
 Object.assign(TEXT.en, {
-  refused: "The FM-1 did not start the update: nothing was written. FM-1s sold from autumn 2026 (with the logo on the front) have a new flash chip that older versions of " + APP + " did not know, so they cannot save or be updated. The version on this page fixes that, but an FM-1 that is already stuck needs the rescue below, once: Rescue an FM-1 that refuses updates.",
+  refused: "The FM-1 did not start the update: nothing was written. FM-1s sold from autumn 2026 (with the logo on the front) have a new flash chip that older versions of Felucca and Rainbow mode did not know, so they cannot save or be updated. The version on this page fixes that, but an FM-1 that is already stuck needs the rescue below, once: Rescue an FM-1 that refuses updates.",
   rescueh: "Rescue an FM-1 that refuses updates",
-  rescuewhy: "FM-1s sold from autumn 2026 have a new flash chip (UC25HQ80). Older versions of " + APP + " and other custom firmwares did not know it, so the FM-1 cannot save and will not take an update. It is not broken, and these steps bring it back.",
+  rescuewhy: "FM-1s sold from autumn 2026 have a new flash chip (UC25HQ80). Older versions of Felucca and Rainbow mode, and other custom firmwares did not know it, so the FM-1 cannot save and will not take an update. It is not broken, and these steps bring it back.",
   rescue1: "1. With the FM-1 connected by USB, press the button. The FM-1 switches to its chip's own USB boot mode: its screen says UBOOT (USB), then goes dark. Nothing is written, and switching it off and on brings it back as it was.",
   rescueGo: "Switch to USB boot mode",
   rescue2: "2. On the computer, use MvaveFM1Unbricker (free, with a beginner's guide) to write M-VAVE's official firmware back: python3 fm1_unbrick.py restore FM-1.fwsc. It backs up the whole flash first and checks every byte it writes.",
