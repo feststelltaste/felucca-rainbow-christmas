@@ -491,7 +491,17 @@ static struct {
     uint8_t f_chords;                   /* .. ARP: every key plays its chord in the song's key (one-finger chords) */
     uint8_t f_loop;                     /* .. FX: practise on and on: at the song's end no cheer, straight from the top */
     uint8_t f_inst;                     /* .. PRESETS: the instrument (XM_INST) */
-    uint8_t f_hall, f_rel, f_rel0;      /* .. KNOB 3: hall, KNOB 4: release (0 .. 10 each); the instrument's own release */
+    uint8_t f_hall, f_rel;              /* .. KNOB 3: hall, KNOB 4: release (0 .. 10 each) */
+    uint8_t f_page;                     /* .. ENV (1) or LFO (2): the knobs set the instrument's envelope or LFO; 0 neither */
+    uint8_t f_env[4];                   /* .. the envelope: attack, decay, sustain, release (0 .. 127; the instrument's
+                                         * own when it is chosen) */
+    int8_t f_lfo[4];                    /* .. the LFO: rate (0 .. 127), to pitch, to the filter (-64 .. 63), to the level
+                                         * (0 .. 127) */
+    uint8_t f_fx, f_chor0;              /* .. FX: 0 none, 1 echo, 2 chorus, 3 both; the instrument's own chorus */
+    int8_t f_bandvol;                   /* .. KNOB 2: the band's level, -5 .. 5 (4 a step, about 1.5 dB) */
+    int8_t f_oct;                       /* .. OCT- / OCT+: the instrument an octave or two down or up (-2 .. 2) */
+    uint8_t f_click;                    /* .. ENV: the metronome, a click a beat at the tempo played */
+    uint32_t f_click_t0, f_click_n, f_click_on;   /* .. its time 0, the last beat it clicked (+1), the drum sounding */
     const char *f_msg;                  /* .. a word the level line shows a while (ARP, KNOB 2) */
     uint32_t f_msg_ms;
     uint32_t f_note_ms;                 /* .. since when the note is the next one (the blink's start) */
@@ -724,10 +734,18 @@ static void kid_knobs(void)                       /* the knobs' state into the f
         t->p[P_VOICE] = kid.f_chords ? V_POLY : t->p[P_VOICE];
         t->p[P_LEVEL] = (int16_t)clamp((int32_t)kid_inst_level() - (kid.f_chords ? 5 : 0), 0, 127);   /* (the
                                                   * instrument's; chords 2.5 dB down, as 3 FRIENDS) */
-        t->p[P_LD_PIT] = (int16_t)clamp(KID_WIG * 5, -64, 63);
-        t->p[P_DLY] = kid.dly0;                                  /* KNOB 3: hall (no echo), KNOB 4: a longer release */
-        t->p[P_REV] = (int16_t)clamp(kid.rev0 + kid.f_hall * 10, 0, 127);
-        t->p[P_REL] = (int16_t)clamp(kid.f_rel0 + kid.f_rel * 9, 0, 127);
+        t->p[P_TRANS] = (int16_t)(12 * kid.f_oct);               /* OCT- / OCT+: the instrument's octave */
+        t->p[P_ATK] = kid.f_env[0];                              /* ENV's page: its envelope; KNOB 4 a longer release */
+        t->p[P_DEC] = kid.f_env[1];
+        t->p[P_SUS] = kid.f_env[2];
+        t->p[P_REL] = (int16_t)clamp(kid.f_env[3] + kid.f_rel * 9, 0, 127);
+        t->p[P_LRATE] = (uint8_t)kid.f_lfo[0];                   /* LFO's page: its LFO */
+        t->p[P_LD_PIT] = (int16_t)clamp(kid.f_lfo[1] + KID_WIG * 5, -64, 63);
+        t->p[P_LD_FLT] = kid.f_lfo[2];
+        t->p[P_LD_AMP] = (uint8_t)kid.f_lfo[3];
+        t->p[P_DLY] = (int16_t)((kid.f_fx & 1u) ? (kid.dly0 > 70 ? kid.dly0 : 70) : kid.dly0);   /* FX: an echo, a chorus */
+        t->p[P_CHOR] = (int16_t)((kid.f_fx & 2u) ? 96 : kid.f_chor0);
+        t->p[P_REV] = (int16_t)clamp(kid.rev0 + kid.f_hall * 10, 0, 127);   /* KNOB 3: the hall */
     }
 #endif
     t->p[P_AMODE] = kid.arp ? 3 : 0;              /* UPDN */
@@ -869,26 +887,57 @@ static void kid_inst_to(track_t *t)                             /* the instrumen
     t->p[P_LD_PIT] = 0;
 }
 
-static void xm_say_value(const char *word, uint32_t v)         /* the level line says WORD V a while (KNOB 3, 4) */
+static void xm_say_value(const char *word, int32_t v)          /* the level line says WORD V a while (the knobs) */
 {
-    static char buf[20];
-    uint32_t at = 0;
-    while (*word && at < 15u)
+    static char buf[24];
+    uint32_t at = 0, u = (uint32_t)(v < 0 ? -v : v);
+    while (*word && at < 16u)
         buf[at++] = *word++;
     buf[at++] = ' ';
-    if (v >= 10u)
-        buf[at++] = (char)('0' + v / 10u);
-    buf[at++] = (char)('0' + v % 10u);
+    if (v < 0)
+        buf[at++] = '-';
+    if (u >= 100u)
+        buf[at++] = (char)('0' + u / 100u);
+    if (u >= 10u)
+        buf[at++] = (char)('0' + u / 10u % 10u);
+    buf[at++] = (char)('0' + u % 10u);
     buf[at] = 0;
     kid.f_msg = buf;
     kid.f_msg_ms = fm1_ms | 1u;
+}
+
+/* ENV's page: KNOB 1 .. 4 the instrument's attack, decay, sustain, release; LFO's page: its LFO's rate, and how much
+ * it moves the pitch (vibrato), the filter (a wah) and the level (tremolo). 4 a detent */
+static void xm_page_knob(uint32_t k, int32_t s)
+{
+    static const char *const ENV[4] = {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"};
+    static const char *const LFO[4] = {"LFO SPEED", "VIBRATO", "WAH", "TREMOLO"};
+    int32_t d = 4 * (s > 0 ? 1 : -1), v;
+    if (kid.f_page == 1u) {
+        v = clamp(kid.f_env[k] + d, 0, 127);
+        kid.f_env[k] = (uint8_t)v;
+        xm_say_value(ENV[k], v);
+    } else {
+        v = clamp(kid.f_lfo[k] + d, k == 1u || k == 2u ? -64 : 0, k == 1u || k == 2u ? 63 : 127);
+        kid.f_lfo[k] = (int8_t)v;
+        xm_say_value(LFO[k], v);
+    }
+    kid_knobs();
 }
 
 static void kid_inst_load(void)                                      /* the instrument: the child's (track 1) */
 {
     track_t *t = &trk[0];
     kid_inst_to(t);
-    kid.f_rel0 = (uint8_t)t->p[P_REL];
+    kid.f_env[0] = (uint8_t)t->p[P_ATK];                        /* (its envelope, LFO and chorus: ENV, LFO and FX start */
+    kid.f_env[1] = (uint8_t)t->p[P_DEC];                        /*  from them) */
+    kid.f_env[2] = (uint8_t)t->p[P_SUS];
+    kid.f_env[3] = (uint8_t)t->p[P_REL];
+    kid.f_lfo[0] = (int8_t)t->p[P_LRATE];
+    kid.f_lfo[1] = (int8_t)t->p[P_LD_PIT];
+    kid.f_lfo[2] = (int8_t)t->p[P_LD_FLT];
+    kid.f_lfo[3] = (int8_t)t->p[P_LD_AMP];
+    kid.f_chor0 = (uint8_t)t->p[P_CHOR];
     if (t->p[P_REV] < 24)                                       /* (a little room, as kid_sound gives the friends) */
         t->p[P_REV] = 24;
     kid.rev0 = (uint8_t)t->p[P_REV];
@@ -2015,6 +2064,12 @@ static void kid_band(track_t *t, uint32_t note, uint32_t vel)  /* a note of the 
 
 static void kid_sound_to(track_t *t, uint32_t fr);
 
+static void kid_band_levels(void)                               /* the band under the tune, KNOB 2 louder or softer */
+{
+    trk[2].p[P_LEVEL] = (int16_t)clamp(trk[0].p[P_LEVEL] - 10 + 4 * kid.f_bandvol, 0, 127);
+    trk[1].p[P_LEVEL] = (int16_t)clamp(trk[0].p[P_LEVEL] - 16 + 4 * kid.f_bandvol, 0, 127);
+}
+
 static void kid_band_chord(uint32_t c)                          /* the band's chord (XQ_NONE: silence) */
 {
     uint32_t want = 0, k, r = c >> 4;
@@ -2025,7 +2080,7 @@ static void kid_band_chord(uint32_t c)                          /* the band's ch
         trk[2].p[P_VOICE] = V_POLY;
         trk[2].p[P_CHRD] = CH_OFF;
         trk[2].p[P_AMODE] = 0;
-        trk[2].p[P_LEVEL] = (int16_t)clamp(trk[0].p[P_LEVEL] - 10, 0, 127);
+        kid_band_levels();
         kid.f_band_fr = kid.f_inst;
     }
     if (c != XQ_NONE)
@@ -2080,9 +2135,8 @@ static void kid_band_set(uint32_t n)                            /* SEQ: the band
         c->p[P_CHRD] = CH_OFF;
         c->p[P_AMODE] = 0;
         c->p[P_MUTE] = 0;
-        c->p[P_LEVEL] = (int16_t)clamp(trk[0].p[P_LEVEL] - 10, 0, 127);   /* (under the tune) */
+        kid_band_levels();                                    /* (under the tune) */
         trk[1].p[P_MUTE] = 0;
-        trk[1].p[P_LEVEL] = (int16_t)clamp(trk[0].p[P_LEVEL] - 16, 0, 127);
         kid.f_accomp = (uint8_t)n;
         kid.f_acc_chord = XQ_NONE;
     } else if (!n && kid.f_accomp) {
@@ -2190,6 +2244,27 @@ static void kid_perf_frame(uint32_t now)                        /* the show, eac
                                                                  * early: the next is due already) */
         kid.f_pos++;
         kid.f_note_ms = now;
+    }
+}
+
+static void kid_click(uint32_t now)                             /* ENV: the metronome, a beat at a time on the DRUM */
+{                                                               /* track (GM 76: a wood block, the bar's first higher) */
+    const xs_song_t *x = &XS_SONGS[kid.f_song % XS_NSONGS];
+    uint32_t beat_ms = kid_us16() * kid_beat16() / 1000u, beats = x->bar / kid_beat16(), base, n;
+    if (kid.f_click_on) {                                       /* (the last click off: a drum's note is one-shot) */
+        kid_band(&trk[3], kid.f_click_on, 0);
+        kid.f_click_on = 0;
+    }
+    if (!kid.f_click || !beat_ms)
+        return;
+    base = kid.f_perf ? kid.f_t0 - x->pickup * kid_us16() / 1000u : kid.f_click_t0;   /* (the show: on its beats, the
+                                                                 * upbeat before the bar) */
+    if ((int32_t)(now - base) < 0)
+        base -= ((base - now) / (beats * beat_ms) + 1u) * beats * beat_ms;   /* (the count-in: whole bars back) */
+    n = (now - base) / beat_ms + 1u;
+    if (n != kid.f_click_n) {
+        kid.f_click_n = n;
+        kid_band(&trk[3], kid.f_click_on = (n - 1u) % (beats ? beats : 1u) ? 77u : 76u, 96u);
     }
 }
 
@@ -2361,11 +2436,17 @@ enum { KG_IDLE, KG_SING, KG_WAIT };
 
 static void kid_sing(uint32_t key, int on)                       /* the friend sings (or stops) a note itself */
 {
+#if KID_XMAS
+    uint32_t n = (uint32_t)clamp(53 + (int32_t)key + (kid.mode == KM_FOLLOW ? 12 * kid.f_oct : 0), 0, 127);   /* (in
+                                                                  * Christmas mode, at the instrument's octave) */
+#else
+    uint32_t n = 53u + key;
+#endif
     fm1_irq_off();
     if (on)
-        trk_note_on(&trk[0], 53u + key, 100);
+        trk_note_on(&trk[0], n, 100);
     else
-        trk_note_off(&trk[0], 53u + key);
+        trk_note_off(&trk[0], n);
     fm1_irq_on();
 }
 
@@ -2614,6 +2695,9 @@ static void kid_game(int32_t lo)
     } else if (kid.mode == KM_COPY) {
         kid_copy(lo, now);
     } else if (kid.mode == KM_FOLLOW) {
+#if KID_XMAS
+        kid_click(now);
+#endif
         if (kid.f_done_ms && now - kid.f_done_ms > 3000u) {      /* the song again from the start */
             kid.f_done_ms = 0;
             kid.f_pos = 0;
@@ -2831,7 +2915,35 @@ static void kid_input(void)
             kid.f_sheet ^= 1u;
             continue;
         }
-        if (b == B_FX && kid.mode == KM_FOLLOW && !kw.on) {    /* .. practise on and on, or not */
+        if (b == B_GLO && kid.mode == KM_FOLLOW && !kw.on) {   /* .. the metronome, on or off */
+            static const char *const ON = "CLICK ON", *const OFF = "CLICK OFF";
+            kid.f_click ^= 1u;
+            kid.f_click_t0 = fm1_ms;
+            kid.f_click_n = 0;
+            kid.f_msg = kid.f_click ? ON : OFF;
+            kid.f_msg_ms = fm1_ms | 1u;
+            continue;
+        }
+        if ((b == B_ENV || b == B_LFO) && kid.mode == KM_FOLLOW && !kw.on) {   /* .. the knobs to the envelope or the
+                                                                                 * LFO, or back */
+            static const char *const ENVELOPE = "ENVELOPE", *const WOBBLE = "WOBBLE";
+            uint32_t pg = b == B_ENV ? 1u : 2u;
+            kid.f_page = (uint8_t)(kid.f_page == pg ? 0u : pg);
+            if (kid.f_page) {
+                kid.f_msg = pg == 1u ? ENVELOPE : WOBBLE;
+                kid.f_msg_ms = fm1_ms | 1u;
+            }
+            continue;
+        }
+        if (b == B_FX && kid.mode == KM_FOLLOW && !kw.on) {    /* .. an effect: none, echo, chorus, both */
+            static const char *const NAME[4] = {"FX OFF", "ECHO", "CHORUS", "ECHO + CHORUS"};
+            kid.f_fx = (uint8_t)((kid.f_fx + 1u) % 4u);
+            kid_knobs();
+            kid.f_msg = NAME[kid.f_fx];
+            kid.f_msg_ms = fm1_ms | 1u;
+            continue;
+        }
+        if (b == B_EDIT && kid.mode == KM_FOLLOW && !kw.on) {  /* .. practise on and on, or not */
             static const char *const ON = "LOOP ON", *const OFF = "LOOP OFF";
             kid.f_loop ^= 1u;
             kid.f_msg = kid.f_loop ? ON : OFF;
@@ -2967,6 +3079,17 @@ static void kid_input(void)
         case B_SAVE:                              /* WRITE: the child's song, and back (not with HOME: that leaves) */
             if (held & home)
                 break;
+#if KID_XMAS
+            if (kid.mode == KM_FOLLOW && !kw.on) {   /* (Christmas mode: no WRITE; HOME + SAVE still leaves): the
+                                                   * blink, on or off */
+                static const char *const ON = "BLINK ON", *const OFF = "BLINK OFF";
+                kid.f_blink ^= 1u;
+                kid.f_note_ms = fm1_ms;
+                kid.f_msg = kid.f_blink ? ON : OFF;
+                kid.f_msg_ms = fm1_ms | 1u;
+                break;
+            }
+#endif
             if (kw.on)
                 kw_leave();
             else
@@ -2985,7 +3108,28 @@ static void kid_input(void)
             else if (kw.on) {                     /* WRITE: the column back / on */
                 kw.cur = (uint8_t)((kw.cur + (b == B_OCTUP ? 1u : KW_COLS - 1u)) % KW_COLS);
                 kw.adv = 0;
-            } else
+            }
+#if KID_XMAS
+            else if (kid.mode == KM_FOLLOW) {     /* Christmas mode: the instrument an octave down or up */
+                static const char *const OCTAVE = "OCTAVE";
+                static char say[12];
+                uint32_t at = 0;
+                const char *w = OCTAVE;
+                kid_preview_stop();               /* (listening: its notes off before the octave moves) */
+                kid.f_oct = (int8_t)clamp(kid.f_oct + (b == B_OCTUP ? 1 : -1), -2, 2);
+                kid_knobs();
+                while (*w && at < 8u)
+                    say[at++] = *w++;
+                say[at++] = ' ';
+                if (kid.f_oct)
+                    say[at++] = kid.f_oct > 0 ? '+' : '-';
+                say[at++] = (char)('0' + (kid.f_oct < 0 ? -kid.f_oct : kid.f_oct));
+                say[at] = 0;
+                kid.f_msg = say;
+                kid.f_msg_ms = fm1_ms | 1u;
+            }
+#endif
+            else
                 kid_size(b == B_OCTUP ? 1 : -1);
             break;
         default:
@@ -3176,6 +3320,11 @@ static void kid_input(void)
     }
     s = panel_enc(EN_K1);                                         /* (read once: a read takes the turn) */
 #if KID_XMAS
+    if (s != 0 && !kid.vol_open && kid.mode == KM_FOLLOW && !kw.on && kid.f_page) {   /* ENV or LFO's page: its first */
+        any = 1u;
+        xm_page_knob(0, s);
+        s = 0;
+    }
     if (s != 0 && !kid.vol_open && kid.mode == KM_FOLLOW && !kw.on) {   /* Christmas mode: the speed, 5 % a detent */
         any = 1u;
         kid.f_tempo = (uint8_t)clamp((int32_t)(kid.f_tempo ? kid.f_tempo : 100u) + 5 * (s > 0 ? 1 : -1), 25, 150);
@@ -3212,13 +3361,16 @@ static void kid_input(void)
     } else
 #endif
 #if KID_XMAS
-    if (s != 0 && kid.mode == KM_FOLLOW && !kw.on) {             /* Christmas mode: the blink, right on, left off */
-        static const char *const ON = "BLINK ON", *const OFF = "BLINK OFF";
+    if (s != 0 && kid.mode == KM_FOLLOW && !kw.on && kid.f_page) {   /* ENV or LFO's page: its second */
         any = 1u;
-        kid.f_blink = s > 0;
-        kid.f_note_ms = fm1_ms;
-        kid.f_msg = kid.f_blink ? ON : OFF;
-        kid.f_msg_ms = fm1_ms | 1u;
+        xm_page_knob(1, s);
+    } else if (s != 0 && kid.mode == KM_FOLLOW && !kw.on) {      /* Christmas mode: the band softer or louder */
+        static const char *const BANDVOL = "BAND VOLUME";
+        any = 1u;
+        kid.f_bandvol = (int8_t)clamp(kid.f_bandvol + (s > 0 ? 1 : -1), -5, 5);
+        if (kid.f_accomp)
+            kid_band_levels();
+        xm_say_value(BANDVOL, kid.f_bandvol);
     } else
 #endif
     if (s != 0) {
@@ -3239,12 +3391,15 @@ static void kid_input(void)
     } else
 #endif
 #if KID_XMAS
-    if (s != 0 && !kw.on && kid.mode == KM_FOLLOW) {             /* Christmas mode: the hall */
+    if (s != 0 && !kw.on && kid.mode == KM_FOLLOW && kid.f_page) {   /* ENV or LFO's page: its third */
+        any = 1u;
+        xm_page_knob(2, s);
+    } else if (s != 0 && !kw.on && kid.mode == KM_FOLLOW) {      /* Christmas mode: the hall */
         static const char *const HALL = "HALL";
         any = 1u;
         kid.f_hall = (uint8_t)clamp(kid.f_hall + (s > 0 ? 1 : -1), 0, 10);
         kid_knobs();
-        xm_say_value(HALL, kid.f_hall);
+        xm_say_value(HALL, (int32_t)kid.f_hall);
     } else
 #endif
     if (s != 0 && !kw.on) {
@@ -3261,12 +3416,15 @@ static void kid_input(void)
     } else
 #endif
 #if KID_XMAS
-    if (s != 0 && !kw.on && kid.mode == KM_FOLLOW) {             /* Christmas mode: the release */
+    if (s != 0 && !kw.on && kid.mode == KM_FOLLOW && kid.f_page) {   /* ENV or LFO's page: its fourth */
+        any = 1u;
+        xm_page_knob(3, s);
+    } else if (s != 0 && !kw.on && kid.mode == KM_FOLLOW) {      /* Christmas mode: the release */
         static const char *const RELEASE = "RELEASE";
         any = 1u;
         kid.f_rel = (uint8_t)clamp(kid.f_rel + (s > 0 ? 1 : -1), 0, 10);
         kid_knobs();
-        xm_say_value(RELEASE, kid.f_rel);
+        xm_say_value(RELEASE, (int32_t)kid.f_rel);
     } else
 #endif
     if (s != 0 && !kw.on) {
@@ -3293,9 +3451,13 @@ static void kid_leds(void)
 #if KID_XMAS
     led_put(nl, panel.btn[B_ARP], kid.mode == KM_FOLLOW ? kid.f_chords && !kw.on : kid.arp && !kw.on);
     led_put(nl, panel.btn[B_REC], kid.mode == KM_FOLLOW && kid.f_perf && !kw.on);   /* (REC: lit during the show) */
-    if (kid.mode == KM_FOLLOW && !kw.on) {                        /* (FX: lit while it loops; SCL: while the sheet shows) */
-        led_put(nl, panel.btn[B_FX], kid.f_loop);
+    if (kid.mode == KM_FOLLOW && !kw.on) {                        /* (the top row: lit while what it turns on is on) */
+        led_put(nl, panel.btn[B_FX], kid.f_fx != 0u);
         led_put(nl, panel.btn[B_SCL], kid.f_sheet);
+        led_put(nl, panel.btn[B_ENV], kid.f_page == 1u);
+        led_put(nl, panel.btn[B_LFO], kid.f_page == 2u);
+        led_put(nl, panel.btn[B_EDIT], kid.f_loop);
+        led_put(nl, panel.btn[B_GLO], kid.f_click);
     }
 #else
     led_put(nl, panel.btn[B_ARP], kid.arp && !kw.on);
@@ -3307,7 +3469,12 @@ static void kid_leds(void)
     led_put(nl, panel.btn[B_SEQ], (kid.mode == KM_FOLLOW || kid.mode == KM_CHORDS) && !kw.on);   /* (SEQ picks the song or
                                                   * the lesson there: lit, so it is easy to find; u/jrej) */
 #endif
+#if KID_XMAS
+    led_put(nl, panel.btn[B_SAVE], kid.mode == KM_FOLLOW && !kw.on ? kid.f_blink : kw.on);   /* (WRITE: SAVE lit;
+                                                  * Christmas mode: while the key blinks) */
+#else
     led_put(nl, panel.btn[B_SAVE], kw.on);        /* (WRITE: SAVE lit) */
+#endif
     lit = kid_lit_mask(fm1_ms);
     for (k = 0; k < 27u; k++) {
         led_put(nl, 14u + k, (int)((fm1_in.notes >> k) & 1u) || (int)((lit >> k) & 1u));
@@ -5223,6 +5390,10 @@ static uint32_t xm_setup(void)                             /* the screen's words
            ^ xm.held * 31u ^ (uint32_t)kid.f_blink << 27 ^ (kid.f_tempo_ms ? kid_follow_bpm() * 977u + 1u : 0u)
            ^ (uint32_t)kid.f_sheet << 26 ^ (uint32_t)kid.f_preview << 25 ^ (uint32_t)kid.f_accomp << 24
            ^ (uint32_t)kid.f_inst * 2246822519u ^ (uint32_t)kid.f_hall << 4 ^ (uint32_t)kid.f_rel << 12
+           ^ (uint32_t)(uint8_t)kid.f_bandvol << 20
+           ^ (kid.f_msg_ms ? (uint32_t)kid.f_env[0] * 3u + kid.f_env[1] * 5u + kid.f_env[2] * 7u + kid.f_env[3] * 11u
+                             + (uint32_t)(uint8_t)kid.f_lfo[0] * 13u + (uint32_t)(uint8_t)kid.f_lfo[1] * 17u
+                             + (uint32_t)(uint8_t)kid.f_lfo[2] * 19u + (uint32_t)(uint8_t)kid.f_lfo[3] * 23u + kid.f_fx : 0u)
            ^ (kid.f_acc_ms ? 0x2000u + kid.f_accomp : 0u) ^ (kid.f_msg_ms ? 0x8000u + (uint32_t)(uintptr_t)kid.f_msg : 0u) ^ (uint32_t)kid.f_perf << 23 ^ (kid.f_perf_ms ? 0x4000u : 0u)
            ^ (kid.f_perf && (int32_t)(fm1_ms - kid.f_t0) < 0 ? (kid.f_t0 - fm1_ms) * 1000u / kid_us16() / kid_beat16() * 7919u + 1u
                                                              : 0u);

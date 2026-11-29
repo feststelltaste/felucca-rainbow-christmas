@@ -63,6 +63,66 @@ check("ALGORITHM right: LEVEL 4, no further", level() === 3);
 for (let i = 0; i < 5; i++) { ex.web_enc(EN.ALGO, -1); render(200); }
 check("ALGORITHM left: LEVEL 1, no further", level() === 0 && ex.web_kid_mode() === 5);
 check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
+{                                                                          // KNOB 2: the band softer or louder
+  ex.web_buttons(1 << 9); render(60); ex.web_buttons(0); render(100);       // (SEQ: the band on, strings)
+  const l0 = ex.web_trk_p(2, 0);
+  ex.web_enc(4, 1); render(100); ex.web_enc(4, 1); render(100);
+  const l1 = ex.web_trk_p(2, 0);
+  ex.web_enc(4, -1); render(100); ex.web_enc(4, -1); render(100);
+  for (let i = 0; i < 6; i++) { ex.web_buttons(1 << 9); render(60); ex.web_buttons(0); render(60); }   // (round to off)
+  check(`KNOB 2: the band louder (${l0} -> ${l1}), and back`, l1 === l0 + 8 && ex.web_kid_p(0) > 0);
+}
+{                                                                          // ENV, LFO: the knobs to the instrument; FX
+  const P = { ATK: 1, DEC: 2, SUS: 3, REL: 4, LRATE: 9, LD_PIT: 13, LD_AMP: 16, CHOR: 34, DLY: 35 };   // (core.h)
+  const tap = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); render(100); };
+  const a0 = ex.web_kid_p(P.ATK), v0 = ex.web_kid_p(P.LD_PIT) << 16 >> 16;
+  tap(2);
+  for (let i = 0; i < 3; i++) { ex.web_enc(3, 1); render(60); }               // (KNOB 1: the attack)
+  const a1 = ex.web_kid_p(P.ATK), envLit = ((ex.web_lit_buttons() >> 2) & 1) === 1;
+  shot("env_page");
+  tap(3);
+  for (let i = 0; i < 3; i++) { ex.web_enc(4, 1); render(60); }               // (KNOB 2: the vibrato)
+  const v1 = ex.web_kid_p(P.LD_PIT) << 16 >> 16, lfoLit = ((ex.web_lit_buttons() >> 3) & 1) === 1 && ((ex.web_lit_buttons() >> 2) & 1) === 0;
+  tap(3);
+  const t0 = ex.web_kid_song() & 255;
+  ex.web_enc(4, 1); render(100);                                             // (the page shut: KNOB 2 the blink again)
+  check(`ENV: KNOB 1 the attack (${a0} -> ${a1}), ENV lit; LFO: KNOB 2 the vibrato (${v0} -> ${v1}), LFO lit; LFO again: shut`,
+        a1 === a0 + 12 && envLit && v1 === v0 + 12 && lfoLit && ex.web_kid_p(P.LD_PIT) << 16 >> 16 === v1);
+  ex.web_enc(4, -1); render(100);
+  void t0;
+  const d0 = ex.web_kid_p(P.DLY), c0 = ex.web_kid_p(P.CHOR);
+  tap(0); const d1 = ex.web_kid_p(P.DLY);
+  tap(0); const c2 = ex.web_kid_p(P.CHOR), d2 = ex.web_kid_p(P.DLY);
+  tap(0); tap(0);
+  check(`FX: echo (delay ${d0} -> ${d1}), then chorus (${c0} -> ${c2}, the echo off: ${d2}), both, off again`,
+        d1 >= 70 && c2 === 96 && d2 === d0 && ex.web_kid_p(P.DLY) === d0 && ex.web_kid_p(P.CHOR) === c0);
+  ex.web_enc(EN.PRESETS, 1); render(200); ex.web_enc(EN.PRESETS, -1); render(200);   // (a new instrument: its own again)
+}
+{                                                                          // ENV: the metronome; OCT: the instrument's octave
+  const env = () => { ex.web_buttons(1 << 5); render(60); ex.web_buttons(0); render(40); };   // (GLO)
+  env();
+  const n0 = ex.web_kid_click() & 0xFFFFFF;
+  render(3000);
+  const beats = (ex.web_kid_click() & 0xFFFFFF) - n0, want = 3000 / ex.web_kid_step_ms(song(), 0) * (ex.web_kid_note_ms(song(), 0) ? 1 : 1);
+  const lit = ((ex.web_lit_buttons() >> 5) & 1) === 1;
+  env();
+  check(`GLO: the metronome clicks on (${beats} beats in 3 s), ENV lit; again: off`, beats >= 3 && lit &&
+        ((ex.web_lit_buttons() >> 5) & 1) === 0);
+  void want;
+  const oct = () => (ex.web_kid_click() >> 24) << 24 >> 24;
+  ex.web_buttons(1 << 13); render(60); ex.web_buttons(0); render(100);
+  ex.web_buttons(1 << 13); render(60); ex.web_buttons(0); render(100);
+  ex.web_buttons(1 << 13); render(60); ex.web_buttons(0); render(100);
+  const up = oct();
+  for (let i = 0; i < 5; i++) { ex.web_buttons(1 << 12); render(60); ex.web_buttons(0); render(60); }
+  const down = oct();
+  ex.web_buttons(1 << 13); render(60); ex.web_buttons(0); render(60); ex.web_buttons(1 << 13); render(60); ex.web_buttons(0); render(60);
+  check(`OCT+ three times: two octaves up at most (${up}); OCT- five: two down (${down}); back to 0 (${oct()})`,
+        up === 2 && down === -2 && oct() === 0);
+  ex.web_buttons(1 << 7); render(60); ex.web_buttons(0); render(300);
+  check("SAVE: no WRITE, the Christmas screen still there", ex.web_kid_mode() === 5 && px(2, 2) === BG);
+  ex.web_buttons(1 << 7); render(60); ex.web_buttons(0); render(100);
+}
 {                                                                          // KNOB 3: hall; KNOB 4: release
   const rev = () => ex.web_kid_fx_p() & 255, rel = () => ex.web_kid_fx_p() >> 8;
   const r0 = rev(), l0 = rel();
@@ -78,7 +138,7 @@ check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
         r1 > r0 && l1 > l0 && kept && rev() === r0 && rel() === l0);
 }
 {                                                                          // PRESETS: about twenty instruments
-  const peakOf = (k) => { ex.web_keys(1 << k); let p = 0; for (let i = 0; i < 40; i++) { ex.web_render(128);
+  const peakOf = (k) => { ex.web_keys(1 << k); let p = 0; for (let i = 0; i < 100; i++) { ex.web_render(128);
     const l = new Float32Array(mem.buffer, ex.web_out_l(), 128); for (let j = 0; j < 128; j++) p = Math.max(p, Math.abs(l[j])); }
     ex.web_keys(0); render(700); return p; };
   const icon = () => { const c = []; for (let y = 74; y < 110; y += 3) for (let x = 14; x < 50; x += 3) c.push(px(x, y)); return c.join(","); };   // (its shape and colour)
@@ -99,21 +159,21 @@ check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
   ex.web_enc(EN.PRESETS, 1); render(300);
 }
 {                                                                          // FX: practise on and on, no cheer
-  const fx = () => { ex.web_buttons(1 << 0); render(60); ex.web_buttons(0); render(100); };
+  const fx = () => { ex.web_buttons(1 << 4); render(60); ex.web_buttons(0); render(100); };   // (EDIT)
   while (song() !== 0) { ex.web_enc(EN.SELECT, 1); render(300); }
   ex.web_enc(EN.SELECT, 1); render(300); ex.web_enc(EN.SELECT, -1); render(300);
   fx();
-  const lit = ((ex.web_lit_buttons() >> 0) & 1) === 1;
+  const lit = ((ex.web_lit_buttons() >> 4) & 1) === 1;
   for (let n = 0; sk(0, n) !== 99; n++) {
     const k = sk(0, n);
     for (let w = 0; w < 4000 && !((ex.web_lit_keys() >> k) & 1); w += 20) render(20);
     ex.web_keys(1 << k); render(100); ex.web_keys(0); render(120);
   }
   render(50);
-  check("FX: on and on (FX lit): at the end no cheer, straight back to the first note", lit && ex.web_kid_cheer() === 0 &&
+  check("EDIT: on and on (EDIT lit): at the end no cheer, straight back to the first note", lit && ex.web_kid_cheer() === 0 &&
         pos() === 0 && ((ex.web_lit_keys() >> sk(0, 0)) & 1) === 1);
   fx();
-  check("FX again: off, FX dark", ((ex.web_lit_buttons() >> 0) & 1) === 0);
+  check("EDIT again: off, EDIT dark", ((ex.web_lit_buttons() >> 4) & 1) === 0);
 }
 {                                                                          // a rest: its time runs, then the next note
   let s1 = -1, i1 = -1;
@@ -262,16 +322,16 @@ check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
   ex.web_enc(EN.SELECT, 1); render(300); ex.web_enc(EN.SELECT, -1); render(300);
 }
 {                                                                          // the blink (KNOB 2): on, off
-  const knob2 = (d) => { ex.web_enc(4, d); render(100); };
+  const save = () => { ex.web_buttons(1 << 7); render(60); ex.web_buttons(0); render(40); };   // (SAVE: the blink)
   const k = sk(song(), pos()), litNow = () => (ex.web_lit_keys() >> k) & 1;
   const seen = (ms) => { const s = new Set(); for (let t = 0; t < ms; t += 40) { render(40); s.add(litNow()); } return s; };
   check("the blink off: the next key lit all the time", seen(1500).size === 1 && litNow() === 1);
-  knob2(1);
+  save();
   const on = seen(3000);
   shot("blink");
-  check("KNOB 2 right: the next key blinks (lit, then dark, then lit)", on.has(0) && on.has(1));
-  knob2(-1);
-  check("KNOB 2 left: lit all the time once more", seen(1500).size === 1 && litNow() === 1);
+  check("SAVE: the next key blinks (lit, then dark, then lit), SAVE lit", on.has(0) && on.has(1) && ((ex.web_lit_buttons() >> 7) & 1) === 1);
+  save();
+  check("SAVE again: lit all the time once more", seen(1500).size === 1 && litNow() === 1);
 }
 {                                                                          // ARP: every key its chord, in the song's key
   const arp = () => { ex.web_buttons(1 << 8); render(60); ex.web_buttons(0); render(100); };
