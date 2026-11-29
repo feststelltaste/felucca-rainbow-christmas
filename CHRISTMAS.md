@@ -164,8 +164,8 @@ Bildschirm zuerst.
      ohne die Chip-Korrektur speichert es nichts mehr und nimmt keine Updates mehr an. Joshs früher angepinnter Stand
      `2539ec9` und jede ältere Felucca- oder Rainbow-Version sind deshalb tabu. M-VAVEs Original-Firmware kennt den
      Chip.
-   - Erster Versuch auf dem Gerät: Joshs aktueller Rainbow mode, dann sofort zurück zur Original-Firmware. Erst wenn
-     beides klappt, der Weihnachtsmodus.
+   - 29.11.2026: der deutsche Weihnachtsmodus (`2a235c1`, Paket `77919049…`) ist auf das FM-1 v2 des Nutzers
+     aufgespielt und läuft. Noch offen: der Rückweg zur Original-Firmware auf diesem Gerät.
 
 Sprache: erst Deutsch (`--lang de`). Englisch kommt später dazu (eine umschaltbare Firmware oder zwei Dateien ist
 noch offen); die Lieder haben schon `title_en`.

@@ -12,9 +12,11 @@ the game on top. Like both of them, it is GPL-3.0-only ([LICENSE](LICENSE), [LIC
 - **Language:** German only for now. The screen, the songs' titles and the children's manual are in German, and only the
   German build (`--lang de`) is tested. The English and other language builds compile, but their Christmas-mode words are
   not translated yet.
-- **Not yet tried on a real FM-1.** Everything so far has been played and tested in the browser version. Do not install it
-  on an FM-1 you can't do without, least of all on the units sold from autumn 2026 (logo under the display), whose flash
-  chip Felucca's fix was never tried on.
+- **On a real FM-1:** installed on November 29, 2026 on one of the units sold from autumn 2026 (the logo under the
+  display, the UCUN UC25HQ80 flash), and it runs. Going back from it to M-VAVE's own firmware has not been tried yet on
+  such a unit; have M-VAVE's package and M-UPGRADE at hand before you install. Never put a build from before November 8,
+  2026 (commit `87036bd`) on these units: without the fix for their flash chip they save nothing and refuse later
+  updates.
 - **What every control does, the plan, and how songs are added:** [CHRISTMAS.md](CHRISTMAS.md). The children's manual is
   built as an A4 PDF by `tools/manual/make_manual.py`.
 - The songs are all public domain and read from scores; protected songs are kept out of this repository
