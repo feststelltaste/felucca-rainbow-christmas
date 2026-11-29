@@ -63,6 +63,23 @@ check("ALGORITHM right: LEVEL 4, no further", level() === 3);
 for (let i = 0; i < 5; i++) { ex.web_enc(EN.ALGO, -1); render(200); }
 check("ALGORITHM left: LEVEL 1, no further", level() === 0 && ex.web_kid_mode() === 5);
 check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
+{                                                                          // FX: practise on and on, no cheer
+  const fx = () => { ex.web_buttons(1 << 0); render(60); ex.web_buttons(0); render(100); };
+  while (song() !== 0) { ex.web_enc(EN.SELECT, 1); render(300); }
+  ex.web_enc(EN.SELECT, 1); render(300); ex.web_enc(EN.SELECT, -1); render(300);
+  fx();
+  const lit = ((ex.web_lit_buttons() >> 0) & 1) === 1;
+  for (let n = 0; sk(0, n) !== 99; n++) {
+    const k = sk(0, n);
+    for (let w = 0; w < 4000 && !((ex.web_lit_keys() >> k) & 1); w += 20) render(20);
+    ex.web_keys(1 << k); render(100); ex.web_keys(0); render(120);
+  }
+  render(50);
+  check("FX: on and on (FX lit): at the end no cheer, straight back to the first note", lit && ex.web_kid_cheer() === 0 &&
+        pos() === 0 && ((ex.web_lit_keys() >> sk(0, 0)) & 1) === 1);
+  fx();
+  check("FX again: off, FX dark", ((ex.web_lit_buttons() >> 0) & 1) === 0);
+}
 {                                                                          // a rest: its time runs, then the next note
   let s1 = -1, i1 = -1;
   for (let s = 0; s < nsongs && s1 < 0; s++)

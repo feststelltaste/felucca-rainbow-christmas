@@ -489,6 +489,7 @@ static struct {
     uint16_t f_pos;                     /* FOLLOW: the note the child is on */
     uint8_t f_blink;                    /* Christmas mode (KNOB 2): the next key blinks as long as its note is held */
     uint8_t f_chords;                   /* .. ARP: every key plays its chord in the song's key (one-finger chords) */
+    uint8_t f_loop;                     /* .. FX: practise on and on: at the song's end no cheer, straight from the top */
     const char *f_msg;                  /* .. a word the level line shows a while (ARP, KNOB 2) */
     uint32_t f_msg_ms;
     uint32_t f_note_ms;                 /* .. since when the note is the next one (the blink's start) */
@@ -2115,6 +2116,10 @@ static void kid_follow_next(uint32_t now)                      /* FOLLOW: on to 
     kid.f_hold_ms = kid.f_rest_ms = 0;
     if (!kid_follow_more()) {
 #if KID_XMAS
+        if (kid.f_loop) {                                      /* FX: on and on, no cheer, from the top */
+            kid.f_pos = 0;
+            return;
+        }
         if (kid.f_accomp)
             kid_band_chord(XQ_NONE);
 #endif
@@ -2720,6 +2725,13 @@ static void kid_input(void)
             kid.f_sheet ^= 1u;
             continue;
         }
+        if (b == B_FX && kid.mode == KM_FOLLOW && !kw.on) {    /* .. practise on and on, or not */
+            static const char *const ON = "LOOP ON", *const OFF = "LOOP OFF";
+            kid.f_loop ^= 1u;
+            kid.f_msg = kid.f_loop ? ON : OFF;
+            kid.f_msg_ms = fm1_ms | 1u;
+            continue;
+        }
         if (b == B_REC && kid.mode == KM_FOLLOW && !kw.on) {   /* .. the show, or its end */
             kid_preview_stop();
             if (kid.f_perf)
@@ -3139,6 +3151,10 @@ static void kid_leds(void)
 #if KID_XMAS
     led_put(nl, panel.btn[B_ARP], kid.mode == KM_FOLLOW ? kid.f_chords && !kw.on : kid.arp && !kw.on);
     led_put(nl, panel.btn[B_REC], kid.mode == KM_FOLLOW && kid.f_perf && !kw.on);   /* (REC: lit during the show) */
+    if (kid.mode == KM_FOLLOW && !kw.on) {                        /* (FX: lit while it loops; SCL: while the sheet shows) */
+        led_put(nl, panel.btn[B_FX], kid.f_loop);
+        led_put(nl, panel.btn[B_SCL], kid.f_sheet);
+    }
 #else
     led_put(nl, panel.btn[B_ARP], kid.arp && !kw.on);
 #endif
