@@ -151,9 +151,7 @@ Bildschirm zuerst.
    Glocken (FM6 BELL), Kirchenglocke (TRIO RING BELL), Glockenspiel (PHYS BELL TREE), Marimba (PHYS MARIMBA), Kalimba
    (PHYS KALIMBA), Glitzer (GRAIN SHIMMER), Winterwolke (GRAIN CLOUD PAD). Symbol links (Klaviatur, Pfeifen, Geige,
    Harfe, Gesicht, Flöte, Trompete, Glocke, Klangstäbe, Schneeflocke); gleiche Symbole in eigenen Farben.
-5. **Lieder:** 17 sind drin (A bis Z sortiert). Noch offen: die Lieder, die ich aus dem Kopf aufgeschrieben habe
-   (Deck the Halls, Jingle Bells, We Wish You, Weihnachtsmann), gegen eine Partitur prüfen; Joy to the World fehlt
-   (Rhythmus unsicher). Reserve: Vom Himmel hoch, Fröhliche Weihnacht überall, Herbei o ihr Gläubigen.
+5. **Lieder** – fertig: 20 (A bis Z sortiert), alle aus Partituren oder MIDI-Dateien gelesen oder damit geprüft. Reserve: Herbei o ihr Gläubigen.
 6. **MIDI-Keyboard:** MIDI-Noten zählen schon im Spiel (jede Oktave). Offen: die weite Lage für Akkorde.
 7. **Fürs Gerät:** deutsche Firmware, alle Tests grün, Sicherheits-Checkliste fürs FM-1 v2. Aufgespielt wird
    erst, wenn der Rettungsweg bereitliegt.
@@ -175,6 +173,8 @@ noch offen); die Lieder haben schon `title_en`.
 | ARP | AKKORD-TASTEN: jede Taste spielt ihren Dreiklang in der Tonart des Lieds (C, Dm, Em, F …) mit dem eigenen Instrument; ARP leuchtet |
 | KNOB 2 | Blinken im Rhythmus: rechts an (3/4 der Notenlänge an), links aus |
 | FX | ENDLOS: am Liedende kein JA!, sofort wieder von vorn; FX leuchtet |
+| KNOB 3 | HALL 0–10 (P_REV über dem Grundwert des Instruments) |
+| KNOB 4 | AUSKLANG 0–10 (P_REL über dem Grundwert des Instruments) |
 | PRESETS | Instrument (20, siehe unten); der Name 2 s in der Stufenzeile |
 | HOME | kurz: ein Überraschungs-Instrument (lang wie bisher: das Erwachsenen-Menü) |
 
