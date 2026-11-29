@@ -498,7 +498,9 @@ static struct {
     uint8_t f_prev_go;                  /* .. its step has started */
     uint32_t f_prev_chord;              /* .. the chord's keys (or LEVEL 2's root), held until the chord changes */
     uint8_t f_accomp;                   /* .. SEQ: with each right note the band plays its chord (and a bass): 0 off,
-                                         * 1 strings, 2 a choir, 3 an organ, 4 bells (KID_BAND) */
+                                         * 1 strings, 2 a choir, 3 an organ, 4 bells, 5 a piano, 6 the child's
+                                         * own instrument (KID_BAND) */
+    uint8_t f_band_fr;                  /* .. 6: the instrument it took (PRESETS since: taken again at the next chord) */
     uint8_t f_acc_chord;                /* .. the chord it plays (XQ_NONE: none) */
     uint32_t f_pad, f_bass;             /* .. its notes sounding: strings (bit k: MIDI 48 + k), bass (MIDI, 0 none) */
     uint32_t f_acc_ms;                  /* .. when SEQ last turned it (the screen says it a while) */
@@ -1886,10 +1888,21 @@ static void kid_band(track_t *t, uint32_t note, uint32_t vel)  /* a note of the 
     fm1_irq_on();
 }
 
+static void kid_sound_to(track_t *t, uint32_t fr);
+
 static void kid_band_chord(uint32_t c)                          /* the band's chord (XQ_NONE: silence) */
 {
     uint32_t want = 0, k, r = c >> 4;
     uint8_t pcs[4];
+    if (kid.f_accomp == 6u && c != XQ_NONE && kid.f_band_fr != kid.fr) {   /* (its own sound, and PRESETS turned: the */
+        kid_band_chord(XQ_NONE);                                            /* new one, from this chord on) */
+        kid_sound_to(&trk[2], kid.fr);
+        trk[2].p[P_VOICE] = V_POLY;
+        trk[2].p[P_CHRD] = CH_OFF;
+        trk[2].p[P_AMODE] = 0;
+        trk[2].p[P_LEVEL] = (int16_t)clamp(trk[0].p[P_LEVEL] - 10, 0, 127);
+        kid.f_band_fr = kid.fr;
+    }
     if (c != XQ_NONE)
         for (k = xs_tones(c, pcs); k--; )
             want |= 1u << (7u + (pcs[k] + 5u) % 12u);          /* (the strings close, G3 .. F#4: MIDI 55 + (pc - 7) mod 12) */
@@ -1912,25 +1925,32 @@ static void kid_band_chord(uint32_t c)                          /* the band's ch
 static void kid_knobs(void);
 
 /* the band's sounds (SEQ, one a press, then off): the engine and its preset; the word the screen shows */
-static const struct { uint8_t eng; const char *preset, *word; } KID_BAND[4] = {
-    {0, "STRINGS", "VIOLINS"}, {5, "CHOIR AAH", "CHOIR"}, {7, "FULL ORGAN", "PIPE ORGAN"}, {12, "BELL", "BELLS"}};
+static const struct { uint8_t eng; const char *preset, *word; } KID_BAND[6] = {
+    {0, "STRINGS", "VIOLINS"}, {5, "CHOIR AAH", "CHOIR"}, {7, "FULL ORGAN", "PIPE ORGAN"}, {12, "BELL", "BELLS"},
+    {4, "PIANO", "GRAND PIANO"},                               /* (SAMPLE's PIANO: the CC0 piano) */
+    {0xFF, "", "YOUR SOUND"}};                                 /* (the instrument the child plays: kid_sound_to) */
 
 static void kid_band_set(uint32_t n)                            /* SEQ: the band's sound n (1 .. 3) onto track 3, the */
 {                                                               /* bass onto track 2; 0 off (track 3 the sub octave's) */
     if (n && kid.f_accomp != n) {
         track_t *c = &trk[2];
-        const engine_t *e = ENGINES[KID_BAND[n - 1u].eng];
+        const engine_t *e = ENGINES[KID_BAND[n - 1u].eng == 0xFFu ? 0u : KID_BAND[n - 1u].eng];
         uint32_t i, p = 0;
         if (kid.f_accomp)
             kid_band_chord(XQ_NONE);                            /* (the last sound's chord off first) */
         kb_sub_on = 0;
         kb_accord_trk = 0;
-        for (i = 0; i < e->npresets; i++)
+        for (i = 0; KID_BAND[n - 1u].eng != 0xFFu && i < e->npresets; i++)
             if (str_eq(e->presets[preset_orig(e, i)].name, KID_BAND[n - 1u].preset))
                 p = i;
-        if (c->eng_req != KID_BAND[n - 1u].eng)
-            set_engine_of(c, KID_BAND[n - 1u].eng);
-        apply_preset_to(c, p);
+        if (KID_BAND[n - 1u].eng == 0xFFu) {                    /* its own: the friend's sound */
+            kid_sound_to(c, kid.fr);
+            kid.f_band_fr = kid.fr;
+        } else {
+            if (c->eng_req != KID_BAND[n - 1u].eng)
+                set_engine_of(c, KID_BAND[n - 1u].eng);
+            apply_preset_to(c, p);
+        }
         c->p[P_VOICE] = V_POLY;
         c->p[P_CHRD] = CH_OFF;
         c->p[P_AMODE] = 0;
@@ -2752,7 +2772,7 @@ static void kid_input(void)
             if (kid.mode == KM_FOLLOW && !kw.on) {   /* FOLLOW: the next song (Christmas mode: SELECT does that; SEQ
                                                    * turns the band on or off) */
 #if KID_XMAS
-                kid_band_set((kid.f_accomp + 1u) % 5u);  /* (off, strings, choir, organ, bells, off) */
+                kid_band_set((kid.f_accomp + 1u) % 7u);  /* (off, strings, choir, organ, bells, piano, its own) */
                 kid.f_acc_ms = fm1_ms | 1u;
 #else
                 kid_follow_song(1);
@@ -4878,7 +4898,7 @@ static uint32_t xm_setup(void)                             /* the screen's words
     }
     if (kid.f_acc_ms && fm1_ms - kid.f_acc_ms < 2000u) {    /* SEQ just pressed: the band on or off, 2 s */
         static const char *const OFF = "BAND OFF";
-        for (at = 0, w = kid.f_accomp ? KID_BAND[(kid.f_accomp - 1u) % 4u].word : OFF; *w && at < 20u; )
+        for (at = 0, w = kid.f_accomp ? KID_BAND[(kid.f_accomp - 1u) % 6u].word : OFF; *w && at < 20u; )
             xm.level2_s[at++] = *w++;
         xm.level2_s[at] = 0;
     } else {
