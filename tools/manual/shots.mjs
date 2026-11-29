@@ -4,7 +4,7 @@
 import fs from "fs";
 
 const [wasmPath, out] = process.argv.slice(2);
-const B = { SCL: 1, ARP: 8, SEQ: 9 }, EN = { SELECT: 0, ALGO: 1, K1: 3 };
+const B = { SCL: 1, ARP: 8, SEQ: 9, PLAY: 10 }, EN = { SELECT: 0, ALGO: 1, K1: 3 };
 const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath), {});
 const ex = instance.exports, mem = ex.memory;
 ex._initialize(); ex.web_nor_erase(); ex.web_boot(); ex.web_master(1023);
@@ -41,7 +41,7 @@ for (let lv = 2; lv <= 4; lv++) turn(EN.ALGO, 1);
 render(300); shot("sheet_level4");
 turn(EN.ALGO, -3); tap(B.SCL);
 turn(EN.K1, -6); render(200); shot("tempo"); render(2500); turn(EN.K1, 6); render(2500);
-tap(B.SEQ); render(1800); shot("listen"); tap(B.SEQ);
+tap(B.PLAY); render(1800); shot("listen"); tap(B.PLAY);
 tap(B.ARP); render(400); shot("blink"); tap(B.ARP);
 for (let i = 0; keyOf(i) !== 99; i++) { ex.web_keys(1 << keyOf(i)); render(100); ex.web_keys(0); render(120); }
 render(100); shot("done");

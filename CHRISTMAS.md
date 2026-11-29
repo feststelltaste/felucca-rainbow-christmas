@@ -139,8 +139,10 @@ Bildschirm zuerst.
 
 1. **Weihnachts-Bildschirm** – fertig.
 2. **Stufen 2 bis 4** – fertig, dazu Tempo, Vorhören, Notenblatt und Blinken (siehe „Bedienung“).
-3. **Play-Along:** PLAY startet die Begleitung (Bass, Akkorde, Schellen), wartend oder fortlaufend in drei Tempi.
-   Am Ende die Trefferquote. – als Nächstes
+3. **Begleitung:** SEQ schaltet sie ein; bei jedem richtigen Ton spielen Streicher den Akkord und ein Bass den
+   Grundton, gehalten bis zum nächsten Akkord – fertig für MELODIE und MELODIE + BASS. Offen: was die Begleitung bei
+   MELODIE + AKKORD und AKKORDE macht. Zurückgestellt (vom Nutzer anders gewünscht): ein Play-Along im Takt mit
+   Schlagwerk, wartend oder fortlaufend, mit Trefferquote.
 4. **Instrumente:** etwa 20 weihnachtliche Klänge auf PRESETS, mit Namen und Symbol links im Display. Teilen sich
    Instrumente ein Symbol (etwa mehrere Glocken), haben sie verschiedene Farben.
 5. **Lieder:** 17 sind drin (A bis Z sortiert). Noch offen: die Lieder, die ich aus dem Kopf aufgeschrieben habe
@@ -158,24 +160,27 @@ noch offen); die Lieder haben schon `title_en`.
 | Knopf | Funktion |
 | --- | --- |
 | SELECT | Lied, A bis Z |
-| ALGORITHM | Stufe 1 bis 4 (das Lied beginnt von vorn) |
+| ALGORITHM | Was gespielt wird: MELODIE, MELODIE + BASS, MELODIE + AKKORD, AKKORDE (das Lied beginnt von vorn) |
 | KNOB 1 | Tempo, 25 bis 150 % in 5-%-Schritten; beim Drehen 2 s lang die BPM statt der Stufe |
-| SEQ | Lied vorhören, in der eingestellten Stufe und im eingestellten Tempo; nochmal: Stopp |
+| PLAY | Lied vorhören, in der eingestellten Stufe und im eingestellten Tempo (Melodie und Akkorde); nochmal: Stopp |
+| SEQ | Begleitung an/aus (Streicher + Bass bei jedem richtigen Ton); SEQ leuchtet, solange sie an ist |
 | SCL (am FM-1 „SEL“) | Buchstaben oder Notenblatt |
 | ARP | Die nächste Taste blinkt im Rhythmus (3/4 der Notenlänge an); Punkt oben rechts |
 | PRESETS | Klang (noch die Rainbow-Freunde; die Instrumente kommen in Meilenstein 4) |
-| PLAY | frei für Play-Along (Meilenstein 3) |
 
 ## Bildschirm (Stand jetzt)
 
-- Oben der Liedtitel (bis 18 Zeichen), darunter die Stufe und ab Stufe 2 der Akkordname (G SEPTIME).
+- Oben der Liedtitel (bis 18 Zeichen), darunter der Name der Stufe (MELODIE … AKKORDE); oben rechts eine kleine
+  Note, wenn die Begleitung an ist, ein Punkt, wenn ARP blinkt.
+- Ab MELODIE + BASS steht der Akkord unter dem Instrument: groß der Grundton, klein DUR, MOLL oder SEPTIME.
 - Links das Instrument (vorläufig eine Glocke), in der Mitte der Ton zum Spielen groß in seiner Farbe, rechts die
   nächsten zwei. Der Notenbereich steht 4 px unter der Zeile mit der Stufe.
 - Unter jedem Ton ein Balken in seiner Farbe, so lang wie der Ton (ohne Lücken). Beim Halten läuft er im Tempo ab,
   der leere Teil bleibt als Umriss; der nächste Ton kommt, wenn der Balken leer ist oder losgelassen wird.
 - Notenblatt (SCL): Violinschlüssel, ein Takt auf einmal, Noten an ihrer Stelle im Takt, gespielte blass, die zu
   spielende farbig; umgeblättert wird am Taktende.
-- Unten Fortschritt und die 27 Tasten (F3 bis G5): zu spielende Tasten in ihrer Notenfarbe, gehaltene grau.
+- Unten Fortschritt und die 27 Tasten (F3 bis G5): zu spielende Tasten in ihrer Notenfarbe, gehaltene grau. Ist der
+  nächste Ton dieselbe Taste, geht sie 180 ms aus, damit man sieht, dass man nochmal drückt.
 
 ## Lieder hinzufügen
 
