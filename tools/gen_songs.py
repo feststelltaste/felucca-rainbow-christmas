@@ -4,6 +4,8 @@
 
   tools/gen_songs.py [OUT.h] [--songs DIR]
 
+With the default folder, assets/songs-private/ is read too: songs of your own that stay out of git (its README.md).
+
 A song is a text file of `key: value` lines; a line that starts with a space carries on the one before, and `#` starts
 a comment (at the start of a line, or after a space).
 
@@ -188,8 +190,15 @@ def header(songs):
     return "\n".join(out)
 
 
-def load(folder):
+PRIVATE = ROOT / "assets" / "songs-private"            # (your own songs: read too, kept out of git, see its README.md)
+
+
+def load(folder, private=None):
     files = sorted(Path(folder).glob("*.txt"))
+    if private is None and Path(folder).resolve() == (ROOT / "assets" / "songs").resolve():
+        private = PRIVATE
+    if private and Path(private).is_dir():
+        files += sorted(Path(private).glob("*.txt"))
     if not files:
         raise SongError(f"no songs in {folder}")
     songs = [parse(p.read_text(encoding="utf-8"), p.name) for p in files]

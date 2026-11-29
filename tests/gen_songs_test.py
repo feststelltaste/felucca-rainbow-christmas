@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """tools/gen_songs.py: the songs in assets/songs/ read, and a broken song stops the build with its bar."""
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
@@ -52,5 +53,10 @@ check("chords that do not split a bar evenly are refused",
       refused(GOOD.replace("F G7", "F G7 C7 D Am"), ["bar 3", "evenly"]))
 check("a title over 14 letters is refused", refused(GOOD.replace("TEST", "A VERY LONG TITLE"), ["title"]))
 check("F#4 and Bb3 read as notes", g.note_number("F#4") == 66 and g.note_number("Bb3") == 58)
+with tempfile.TemporaryDirectory() as tmp:                 # assets/songs-private/: read too, in the A to Z order
+    (Path(tmp) / "mine.txt").write_text(GOOD.replace("TEST", "AAA MINE"), encoding="utf-8")
+    both = g.load(g.ROOT / "assets" / "songs", private=tmp)
+    check("a private song (assets/songs-private/) is read too, in its place A to Z",
+          len(both) == len(g.load(g.ROOT / "assets" / "songs", private="/nonexistent")) + 1 and both[0]["title"] == "AAA MINE")
 check("the table builds", "XS_NSONGS 3u" in g.header(songs[:3]))
 sys.exit(1 if fails else 0)

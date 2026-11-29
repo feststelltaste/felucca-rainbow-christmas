@@ -20,3 +20,7 @@ tools/video/island/*.mp4
 
 # Windows download marks
 *:Zone.Identifier
+
+# your own songs for Christmas mode: read by the build, never committed (assets/songs-private/README.md)
+/assets/songs-private/*
+!/assets/songs-private/README.md
