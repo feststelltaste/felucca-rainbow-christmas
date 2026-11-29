@@ -20,7 +20,7 @@ the game on top. Like both of them, it is GPL-3.0-only ([LICENSE](LICENSE), [LIC
   such a unit; have M-VAVE's package and M-UPGRADE at hand before you install. Never put a build from before November 8,
   2026 (commit `87036bd`) on these units: without the fix for their flash chip they save nothing and refuse later
   updates.
-- **What every control does, the plan, and how songs are added:** [CHRISTMAS.md](CHRISTMAS.md). The children's manual is
+- **What every control does, how songs are added, and the device's safety notes:** [CHRISTMAS.md](CHRISTMAS.md). The children's manual is
   built as an A4 PDF by `tools/manual/make_manual.py`.
 - The songs are all public domain and read from scores; protected songs are kept out of this repository
   (`assets/songs-private/` holds your own, and git ignores them).
