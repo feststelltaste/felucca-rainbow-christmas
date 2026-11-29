@@ -517,7 +517,7 @@ EXPORT uint32_t web_kid_step(uint32_t song, uint32_t i)   /* (xmas_test.mjs: the
 #endif
 #if KID_XMAS
 EXPORT uint32_t web_kid_step_ms(uint32_t song, uint32_t i) { uint8_t was = kid.f_song; uint32_t ms; kid.f_song = (uint8_t)song;
-    ms = kid_follow_len_ms(i); kid.f_song = was; return ms; }   /* (xmas_test.mjs: step i's length at the tempo played) */
+    ms = kid_follow_step_ms(i); kid.f_song = was; return ms; }   /* (xmas_test.mjs: step i and its rest, at the tempo played) */
 #endif
 EXPORT uint32_t web_kid_title(uint32_t song, uint32_t i)   /* (tools/manual/shots.mjs: letter i of a song's title) */
 {

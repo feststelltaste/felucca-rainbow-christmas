@@ -497,7 +497,8 @@ static struct {
                                          * length, so no frame's lateness adds up), the keys sounding */
     uint8_t f_prev_go;                  /* .. its step has started */
     uint32_t f_prev_chord;              /* .. the chord's keys (or LEVEL 2's root), held until the chord changes */
-    uint8_t f_accomp;                   /* .. SEQ: with each right note the band plays its chord (strings, a bass) */
+    uint8_t f_accomp;                   /* .. SEQ: with each right note the band plays its chord (and a bass): 0 off,
+                                         * 1 strings, 2 a choir, 3 an organ (KID_BAND) */
     uint8_t f_acc_chord;                /* .. the chord it plays (XQ_NONE: none) */
     uint32_t f_pad, f_bass;             /* .. its notes sounding: strings (bit k: MIDI 48 + k), bass (MIDI, 0 none) */
     uint32_t f_acc_ms;                  /* .. when SEQ last turned it (the screen says it a while) */
@@ -1723,6 +1724,7 @@ static const char *kid_song_name(uint32_t song_i) { return XS_SONGS[song_i % XS_
 typedef struct {
     uint8_t note, chord, len;           /* the tune's note (0: none, LEVEL 4), the chord (XQ_NONE: none), sixteenths */
     uint16_t at;                        /* where it starts, in sixteenths from the song's start */
+    uint8_t rest;                       /* the rest after it before the next note, in sixteenths (LEVEL 4: none) */
     uint32_t need, lit;                 /* the keys to press together, the keys to light (bit k: MIDI 53 + k) */
 } xs_step_t;
 
@@ -1773,6 +1775,7 @@ static int kid_step(uint32_t song_i, uint32_t i, xs_step_t *st)   /* step i at t
     uint32_t j, t = 0, n = 0, cs, ce, k;
     uint8_t pcs[4];
     st->need = st->lit = 0;
+    st->rest = 0;
     if (kid.f_level >= 3u) {                                /* LEVEL 4: the chords */
         for (j = 0; j < x->n_chords; j++) {
             uint32_t c = x->chords[3u * j + 2u], nt, end;
@@ -1799,6 +1802,8 @@ static int kid_step(uint32_t song_i, uint32_t i, xs_step_t *st)   /* step i at t
         st->note = x->notes[2u * j];
         st->at = (uint16_t)t;
         st->len = x->notes[2u * j + 1u];
+        for (k = j + 1u; k < x->n_notes && !x->notes[2u * k]; k++)   /* (the rests after it, together) */
+            st->rest = (uint8_t)(st->rest + x->notes[2u * k + 1u] > 255u ? 255u : st->rest + x->notes[2u * k + 1u]);
         st->need = st->lit = 1u << (st->note - 53u);
         st->chord = (uint8_t)(c = xs_chord_at(x, t, &cs, &ce));
         if (!kid.f_level || c == XQ_NONE)
@@ -1902,19 +1907,25 @@ static void kid_band_chord(uint32_t c)                          /* the band's ch
 
 static void kid_knobs(void);
 
-static void kid_band_set(int on)                                /* SEQ: the band on (its sounds onto tracks 2 and 3) */
-{                                                               /* or off (track 3 the sub octave's again) */
-    if (on && !kid.f_accomp) {
+/* the band's sounds (SEQ, one a press, then off): the engine and its preset; the word the screen shows */
+static const struct { uint8_t eng; const char *preset, *word; } KID_BAND[3] = {
+    {0, "STRINGS", "VIOLINS"}, {5, "CHOIR AAH", "CHOIR"}, {7, "FULL ORGAN", "PIPE ORGAN"}};
+
+static void kid_band_set(uint32_t n)                            /* SEQ: the band's sound n (1 .. 3) onto track 3, the */
+{                                                               /* bass onto track 2; 0 off (track 3 the sub octave's) */
+    if (n && kid.f_accomp != n) {
         track_t *c = &trk[2];
-        const engine_t *e = ENGINES[0];
+        const engine_t *e = ENGINES[KID_BAND[n - 1u].eng];
         uint32_t i, p = 0;
+        if (kid.f_accomp)
+            kid_band_chord(XQ_NONE);                            /* (the last sound's chord off first) */
         kb_sub_on = 0;
         kb_accord_trk = 0;
         for (i = 0; i < e->npresets; i++)
-            if (str_eq(e->presets[preset_orig(e, i)].name, "STRINGS"))
+            if (str_eq(e->presets[preset_orig(e, i)].name, KID_BAND[n - 1u].preset))
                 p = i;
-        if (c->eng_req != 0u)
-            set_engine_of(c, 0u);
+        if (c->eng_req != KID_BAND[n - 1u].eng)
+            set_engine_of(c, KID_BAND[n - 1u].eng);
         apply_preset_to(c, p);
         c->p[P_VOICE] = V_POLY;
         c->p[P_CHRD] = CH_OFF;
@@ -1923,9 +1934,9 @@ static void kid_band_set(int on)                                /* SEQ: the band
         c->p[P_LEVEL] = (int16_t)clamp(trk[0].p[P_LEVEL] - 10, 0, 127);   /* (under the tune) */
         trk[1].p[P_MUTE] = 0;
         trk[1].p[P_LEVEL] = (int16_t)clamp(trk[0].p[P_LEVEL] - 16, 0, 127);
-        kid.f_accomp = 1;
+        kid.f_accomp = (uint8_t)n;
         kid.f_acc_chord = XQ_NONE;
-    } else if (!on && kid.f_accomp) {
+    } else if (!n && kid.f_accomp) {
         kid_band_chord(XQ_NONE);
         kid.f_accomp = 0;
         kid.sub_ready = 0;
@@ -1934,6 +1945,13 @@ static void kid_band_set(int on)                                /* SEQ: the band
         kid_beat_load();
         kid_knobs();
     }
+}
+
+static uint32_t kid_follow_step_ms(uint32_t i)                 /* step i and the rest after it, in ms: when the next */
+{                                                               /* one comes */
+    xs_step_t st;
+    uint32_t ms = kid_follow_len_ms(i);
+    return kid_step(kid.f_song, i, &st) && st.len ? ms + ms * st.rest / st.len : ms;
 }
 
 static int kid_follow_lit_now(uint32_t now)
@@ -2005,6 +2023,8 @@ static void kid_preview_stop(void)                             /* PLAY's listeni
             kid_sing(k, 0);
     kid.f_prev_on = kid.f_prev_ms = kid.f_prev_chord = 0;
     kid.f_prev_go = 0;
+    if (kid.f_preview && kid.f_accomp)
+        kid_band_chord(XQ_NONE);
     if (kid.f_preview) {
         kid.f_preview = 0;
         kid.f_pos = 0;
@@ -2351,7 +2371,8 @@ static void kid_game(int32_t lo)
                                                                    * less: the same note twice is heard twice), its chord
                                                                    * (LEVEL 2: root) held until it changes; then the next */
             xs_step_t st;
-            uint32_t ms = kid_follow_len_ms(kid.f_pos), k;
+            uint32_t ms = kid_follow_len_ms(kid.f_pos), step = kid_follow_step_ms(kid.f_pos), k;   /* (the note; with
+                                                                   * the rest after it) */
             if (!kid.f_prev_ms)
                 kid.f_prev_ms = now | 1u;
             if ((int32_t)(now - kid.f_prev_ms) < 0)
@@ -2372,6 +2393,8 @@ static void kid_game(int32_t lo)
                     kid.f_prev_chord = chord;
                     kid.f_prev_on = mel & ~chord;
                 }
+                if (kid.f_accomp && kid.f_level <= 1u && st.chord != kid.f_acc_chord)
+                    kid_band_chord(st.chord);                     /* (SEQ's band plays along) */
                 kid.f_prev_go = 1;
             }
             if (kid.f_prev_on && now - kid.f_prev_ms >= ms * 9u / 10u) {
@@ -2380,10 +2403,10 @@ static void kid_game(int32_t lo)
                         kid_sing(k, 0);
                 kid.f_prev_on = 0;
             }
-            if (now - kid.f_prev_ms >= ms) {                      /* the next: due where this one ends */
+            if (now - kid.f_prev_ms >= step) {                    /* the next: due where this one and its rest end */
                 kid.f_pos++;
                 kid.f_note_ms = now;
-                kid.f_prev_ms += ms;
+                kid.f_prev_ms += step;
                 kid.f_prev_go = 0;
             }
             return;
@@ -2616,7 +2639,7 @@ static void kid_input(void)
             if (kid.mode == KM_FOLLOW && !kw.on) {   /* FOLLOW: the next song (Christmas mode: SELECT does that; SEQ
                                                    * turns the band on or off) */
 #if KID_XMAS
-                kid_band_set(!kid.f_accomp);
+                kid_band_set((kid.f_accomp + 1u) % 4u);  /* (off, strings, choir, organ, off) */
                 kid.f_acc_ms = fm1_ms | 1u;
 #else
                 kid_follow_song(1);
@@ -4504,7 +4527,10 @@ static const int16_t XM_CX[3] = {120, 176, 214};          /* the notes' centres:
                                                             * after it at its right; the instrument at the left */
 static struct {
     kid_txt_t title, level, note[3], croot, cword;          /* (the chord: its root and its kind, under the bell) */
-    uint8_t n, len[3];                                     /* the steps shown (0 .. 3), their lengths in sixteenths */
+    uint8_t n, len[3], rest0;                              /* the steps shown (0 .. 3), their lengths in sixteenths; the
+                                                            * rest after the first */
+    uint8_t rn, rlen[6];                                   /* the sheet's rests in the bar: how many, their lengths, */
+    int16_t rx[6];                                         /* .. their x */
     char level2_s[24];
     uint16_t col[3], total;
     uint32_t lit;                                          /* the keys to play next */
@@ -4574,9 +4600,32 @@ static int xm_sheet_at(uint32_t i, int32_t x, int32_t y)
     return 0;
 }
 
+/* a rest as written: a whole hangs under the 4th line, a half sits on the 3rd, a quarter's zigzag and an eighth's flag
+ * (5 px wide, bit 4 the left) stand round the middle; a dot when dotted */
+static const uint8_t XM_REST4[12] = {0x08, 0x0C, 0x06, 0x0C, 0x18, 0x0C, 0x06, 0x0C, 0x08, 0x10, 0x18, 0x0C};
+static const uint8_t XM_REST8[8] = {0x18, 0x19, 0x03, 0x02, 0x06, 0x04, 0x0C, 0x08};
+static int xm_rest_at(uint32_t len, int32_t cx, int32_t x, int32_t y)
+{
+    uint32_t base = len >= 16u ? 16u : len >= 8u ? 8u : len >= 4u ? 4u : 2u;
+    int32_t mid = xm_dia_y(34), dx = x - cx + 2;
+    if (base >= 8u)
+        return x >= cx - 3 && x <= cx + 3 && (base == 16u ? y > xm_dia_y(36) && y <= xm_dia_y(36) + 3
+                                                         : y < mid && y >= mid - 3);
+    if (len * 2u == base * 3u && x == cx + 5 && y >= mid - 1 && y <= mid)
+        return 1;                                          /* (dotted) */
+    if (dx < 0 || dx > 4)
+        return 0;
+    if (base == 4u)
+        return y >= mid - 6 && y < mid + 6 && ((XM_REST4[y - mid + 6] >> (4 - dx)) & 1u);
+    return y >= mid - 4 && y < mid + 4 && ((XM_REST8[y - mid + 4] >> (4 - dx)) & 1u);
+}
+
 static uint16_t xm_sheet_px(int32_t x, int32_t y)          /* the sheet's band (y 70 .. 139): 0 none of it */
 {
     uint32_t i;
+    for (i = 0; i < xm.rn; i++)
+        if (xm_rest_at(xm.rlen[i], xm.rx[i], x, y))
+            return RGB(200, 208, 228);
     int32_t d = y - (xm_dia_y(38) - 9);                    /* (the clef: from 9 px over the top line) */
     if (x >= XM_SH_X + 2 && x < XM_SH_X + 2 + KID_CLEF_W && d >= 0 && d < KID_CLEF_H &&
         ((KID_CLEF[d] >> (15 - (x - XM_SH_X - 2))) & 1u))
@@ -4643,9 +4692,14 @@ static uint16_t xm_px(int32_t x, int32_t y)
         if (kid_ink_at(&xm.note[i], x, y))
             return i ? kid_mix(xm.col[i], XM_BG, 60u) : xm.col[i];
     for (i = 0; i < xm.n; i++) {
-        int32_t step = i ? 3 : 4, w = (int32_t)xm.len[i] * step, x0;   /* (a sixteenth: 4 px, a whole 64; then 3, 28 at most) */
+        int32_t step = i ? 3 : 4, w = (int32_t)xm.len[i] * step, x0, r;   /* (a sixteenth: 4 px, a whole 64; then 3, 28
+                                                            * at most) */
         w = i && w > 28 ? 28 : w > 64 ? 64 : w;
-        x0 = XM_CX[i] - w / 2;
+        r = i ? 0 : (int32_t)xm.rest0 * 4 > 64 - w ? 64 - w : (int32_t)xm.rest0 * 4;   /* (the rest after it: an outline) */
+        x0 = XM_CX[i] - (w + r) / 2;
+        if (r && y >= XM_LEN_Y && y < XM_LEN_Y + XM_LEN_H && x >= x0 + w && x < x0 + w + r &&
+            (y == XM_LEN_Y + 3 || y == XM_LEN_Y + XM_LEN_H - 4 || x == x0 + w + r - 1))
+            return RGB(90, 102, 136);
         if (y >= XM_LEN_Y && y < XM_LEN_Y + XM_LEN_H && x >= x0 && x < x0 + w) {
             if (!i && xm.left >= 0 && x - x0 >= xm.left)   /* held: run down from the right, its outline stays */
                 return y == XM_LEN_Y || y == XM_LEN_Y + XM_LEN_H - 1 || x == x0 + w - 1 ? kid_mix(xm.col[0], XM_BG, 90u) : XM_BG;
@@ -4692,8 +4746,8 @@ static uint32_t xm_setup(void)                             /* the screen's words
         xm.level2_s[at] = 0;
     }
     if (kid.f_acc_ms && fm1_ms - kid.f_acc_ms < 2000u) {    /* SEQ just pressed: the band on or off, 2 s */
-        static const char *const ON = "BAND ON", *const OFF = "BAND OFF";
-        for (at = 0, w = kid.f_accomp ? ON : OFF; *w && at < 20u; )
+        static const char *const OFF = "BAND OFF";
+        for (at = 0, w = kid.f_accomp ? KID_BAND[(kid.f_accomp - 1u) % 3u].word : OFF; *w && at < 20u; )
             xm.level2_s[at++] = *w++;
         xm.level2_s[at] = 0;
     } else {
@@ -4717,6 +4771,7 @@ static uint32_t xm_setup(void)                             /* the screen's words
     for (i = 0; i < 3u; i++)
         xm.note[i].s = "";
     xm.n = 0;
+    xm.rest0 = 0;
     xm.lit = 0;
     if (kid.f_done_ms || !kid_step(song, kid.f_pos, &st)) { /* the whole song: a cheer, then it starts again */
         xm_place(&xm.note[0], "YES!", 7, 120, 74);
@@ -4728,10 +4783,12 @@ static uint32_t xm_setup(void)                             /* the screen's words
             xm_place(&xm.note[i], KID_NOTE[pc], i ? 3 : 6, XM_CX[i], i ? 81 : 60);   /* (the bottoms in a line) */
             xm.col[i] = KID_NOTE_COL[pc];
             xm.len[i] = st.len;
+            if (!i)
+                xm.rest0 = st.rest;
             xm.n = (uint8_t)(i + 1u);
         }
     }
-    xm.sn = 0;
+    xm.sn = xm.rn = 0;
     if (kid.f_sheet && !kid.f_done_ms && kid_step(song, kid.f_pos, &st)) {   /* the sheet: the bar of the note to play, */
         const xs_song_t *x = &XS_SONGS[song % XS_NSONGS];  /* each note where it falls in it; the next bar when it ends */
         uint32_t bar = ((uint32_t)st.at + x->bar - x->pickup) / x->bar, first = kid.f_pos, t0;
@@ -4740,6 +4797,14 @@ static uint32_t xm_setup(void)                             /* the screen's words
             first--;
         t0 = bar ? x->pickup + (bar - 1u) * x->bar : 0u;
         xm.scur = (uint8_t)(kid.f_pos - first);
+        {                                                  /* the bar's rests */
+            uint32_t j, t = 0;
+            for (j = 0; j < x->n_notes && xm.rn < 6u; t += x->notes[2u * j + 1u], j++)
+                if (!x->notes[2u * j] && t >= t0 && t < t0 + (bar ? x->bar : x->pickup)) {
+                    xm.rx[xm.rn] = (int16_t)(XM_SH_N0 + ((int32_t)t - (int32_t)t0) * 132 / x->bar);
+                    xm.rlen[xm.rn++] = x->notes[2u * j + 1u];
+                }
+        }
         for (i = 0; i < XM_SH_N && kid_step(song, first + i, &sb) &&
                     ((uint32_t)sb.at + x->bar - x->pickup) / x->bar == bar; i++) {
             xm.sx[i] = (int16_t)(XM_SH_N0 + ((int32_t)sb.at - (int32_t)t0) * 132 / x->bar);
@@ -4767,7 +4832,7 @@ static uint32_t xm_setup(void)                             /* the screen's words
     return song * 2654435761u ^ (uint32_t)kid.f_pos * 40503u ^ (uint32_t)kid.f_level << 28 ^ (kid.f_done_ms ? 0x5A5Au : 0u)
            ^ xm.held * 31u ^ (uint32_t)kid.f_blink << 27 ^ (kid.f_tempo_ms ? kid_follow_bpm() * 977u + 1u : 0u)
            ^ (uint32_t)kid.f_sheet << 26 ^ (uint32_t)kid.f_preview << 25 ^ (uint32_t)kid.f_accomp << 24
-           ^ (kid.f_acc_ms ? 0x2000u : 0u);
+           ^ (kid.f_acc_ms ? 0x2000u + kid.f_accomp : 0u);
 }
 #endif
 
