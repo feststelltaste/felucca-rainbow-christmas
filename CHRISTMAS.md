@@ -134,30 +134,57 @@ Nicht aufnehmen: geschützte Titel wie „In der Weihnachtsbäckerei", „Rudolp
 
 ## Stand und Plan (29.11.2026)
 
-Fertig: Build, Tests und Emulator laufen lokal. Song-Format (`assets/songs/`), `tools/gen_songs.py` mit Prüfung,
-6 Lieder; FOLGEN spielt sie und zählt Treffer über die MIDI-Note.
+Jeder Meilenstein endet mit etwas, das man im Emulator sieht. Abweichend von der Reihenfolge oben kam der
+Bildschirm zuerst.
 
-Jeder Meilenstein endet mit etwas, das man im Emulator sieht. Abweichend von der Reihenfolge oben kommt der
-Bildschirm zuerst und das MIDI-Keyboard später.
-
-1. **Weihnachts-Bildschirm:** beim Einschalten sofort das Lernspiel. Liedtitel, Stufe, nächster Ton groß,
-   Mini-Klaviatur mit leuchtender Taste, Fortschritt. Keine Tiere, kein Himmel. SELECT wählt das Lied,
-   ALGORITHM die Stufe.
-2. **Stufen 2 bis 4:** Melodie plus Grundton, Akkord links plus Melodie, Akkorde beidhändig. Das Display zeigt
-   den Akkordnamen.
+1. **Weihnachts-Bildschirm** – fertig.
+2. **Stufen 2 bis 4** – fertig, dazu Tempo, Vorhören, Notenblatt und Blinken (siehe „Bedienung“).
 3. **Play-Along:** PLAY startet die Begleitung (Bass, Akkorde, Schellen), wartend oder fortlaufend in drei Tempi.
-   Am Ende die Trefferquote.
-4. **Instrumente:** etwa 20 weihnachtliche Klänge auf PRESETS, mit Namen.
-5. **20 und mehr Lieder:** die ganze Liste, gegen Partituren geprüft, sinnvoll sortiert.
-6. **MIDI-Keyboard:** externe Eingabe, weite Lage.
+   Am Ende die Trefferquote. – als Nächstes
+4. **Instrumente:** etwa 20 weihnachtliche Klänge auf PRESETS, mit Namen und Symbol links im Display. Teilen sich
+   Instrumente ein Symbol (etwa mehrere Glocken), haben sie verschiedene Farben.
+5. **Lieder:** 17 sind drin (A bis Z sortiert). Noch offen: die Lieder, die ich aus dem Kopf aufgeschrieben habe
+   (Deck the Halls, Jingle Bells, We Wish You, Weihnachtsmann), gegen eine Partitur prüfen; Joy to the World fehlt
+   (Rhythmus unsicher). Reserve: Vom Himmel hoch, Fröhliche Weihnacht überall, Herbei o ihr Gläubigen.
+6. **MIDI-Keyboard:** MIDI-Noten zählen schon im Spiel (jede Oktave). Offen: die weite Lage für Akkorde.
 7. **Fürs Gerät:** deutsche Firmware, alle Tests grün, Sicherheits-Checkliste fürs FM-1 v2. Aufgespielt wird
    erst, wenn der Rettungsweg bereitliegt.
 
-Sprache: erst Deutsch (`--lang de`). Englisch kommt später dazu; die Lieder haben schon `title_en`.
+Sprache: erst Deutsch (`--lang de`). Englisch kommt später dazu (eine umschaltbare Firmware oder zwei Dateien ist
+noch offen); die Lieder haben schon `title_en`.
 
-Bekannte Altfehler (schon in `ea66197`, nicht vom Christmas mode): `tests/run_tests.sh` meldet
-`fm1_alnk0_irq` 25 % über dem Budget in `tests/target_budget.txt`, und `emu_test.mjs` findet den Emulator
-ab dem ersten Sample anders als den nativen Build (hier gcc 13 statt clang). Beide stehen noch offen.
+## Bedienung (Stand jetzt)
+
+| Knopf | Funktion |
+| --- | --- |
+| SELECT | Lied, A bis Z |
+| ALGORITHM | Stufe 1 bis 4 (das Lied beginnt von vorn) |
+| KNOB 1 | Tempo, 25 bis 150 % in 5-%-Schritten; beim Drehen 2 s lang die BPM statt der Stufe |
+| SEQ | Lied vorhören, in der eingestellten Stufe und im eingestellten Tempo; nochmal: Stopp |
+| SCL (am FM-1 „SEL“) | Buchstaben oder Notenblatt |
+| ARP | Die nächste Taste blinkt im Rhythmus (3/4 der Notenlänge an); Punkt oben rechts |
+| PRESETS | Klang (noch die Rainbow-Freunde; die Instrumente kommen in Meilenstein 4) |
+| PLAY | frei für Play-Along (Meilenstein 3) |
+
+## Bildschirm (Stand jetzt)
+
+- Oben der Liedtitel (bis 18 Zeichen), darunter die Stufe und ab Stufe 2 der Akkordname (G SEPTIME).
+- Links das Instrument (vorläufig eine Glocke), in der Mitte der Ton zum Spielen groß in seiner Farbe, rechts die
+  nächsten zwei. Der Notenbereich steht 4 px unter der Zeile mit der Stufe.
+- Unter jedem Ton ein Balken in seiner Farbe, so lang wie der Ton (ohne Lücken). Beim Halten läuft er im Tempo ab,
+  der leere Teil bleibt als Umriss; der nächste Ton kommt, wenn der Balken leer ist oder losgelassen wird.
+- Notenblatt (SCL): Violinschlüssel, ein Takt auf einmal, Noten an ihrer Stelle im Takt, gespielte blass, die zu
+  spielende farbig; umgeblättert wird am Taktende.
+- Unten Fortschritt und die 27 Tasten (F3 bis G5): zu spielende Tasten in ihrer Notenfarbe, gehaltene grau.
+
+## Lieder hinzufügen
+
+- Melodien nicht aus dem Kopf: aus der Partitur oder MIDI-Datei des Wikipedia-Artikels mit `tools/midi_song.py`
+  (braucht `lilypond` und `mido`), dann jede Datei prüfen. Was von Hand korrigiert ist, steht in ihrer ersten Zeile.
+- Nur gemeinfreie Lieder in `assets/songs/`. Geschützte Lieder (etwa Last Christmas, All I Want for Christmas Is
+  You, Jingle Bell Rock) kommen nicht ins Repo, auch nicht zum Testen. Eigene Abschriften gehören in
+  `assets/songs-private/` (von Git ignoriert, der Build liest sie mit).
+- Format: `tools/gen_songs.py` (Takte, Auftakt, Haltebögen `~`, ein Akkord pro Takt).
 
 ## Anleitung (PDF)
 
