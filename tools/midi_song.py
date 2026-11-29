@@ -169,8 +169,10 @@ def main(argv):
     q = tpb / 4                                           # (a sixteenth in ticks)
     tune = tune_of(tracks, a.track)
     t0 = tune[0][0]
-    sh = best_shift([n for _, _, n in tune])
     bar = num * 16 // den
+    if a.verse:                                           # (the first verse only, before the key is chosen: later
+        tune = [n for n in tune if n[0] < t0 + (pickup + a.verse * bar) * q]   #  verses may sit an octave up)
+    sh = best_shift([n for _, _, n in tune])
     events = []                                           # (start, length, note or 0) in sixteenths, rests between
     for i, (s, e, n) in enumerate(tune):
         st = round((s - t0) / q)
@@ -184,8 +186,8 @@ def main(argv):
     starts = [0] + ([pickup] if pickup else [])
     while starts[-1] + bar < total:
         starts.append(starts[-1] + bar)
-    if a.verse:
-        starts = starts[:a.verse + (2 if pickup else 1)]
+    if a.verse:                                           # (the upbeat, then the verse's bars; the last of them a
+        starts = starts[:a.verse + (1 if pickup else 0)]  #  bar less the upbeat)
     bars = []
     for bi, b0 in enumerate(starts):
         b1 = starts[bi + 1] if bi + 1 < len(starts) else (b0 + (bar - pickup if pickup else bar))

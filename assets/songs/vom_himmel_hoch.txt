@@ -1,0 +1,9 @@
+# Vom Himmel hoch, da komm ich her (Martin Luther, 1535/1539; public domain). The tune from "Vom Himmel hoch, da komm ich her (EG).mid" in its de.wikipedia.org article (Wikimedia Commons), the first verse; chords set by tools/midi_song.py.
+title: VOM HIMMEL HOCH
+title_en: FROM HEAVEN ABOVE
+meter: 4/4
+key: C
+bpm: 80
+pickup: 2
+melody: C5:2 | B4:4 A4:4 B4:4 G4:4 | A4:4 B4:4 C5:4 r:2 C5:2 | C5:4 G4:4 G4:4 E4:4 | G4:4 F4:4 E4:4 r:2 E4:2 | A4:4 A4:4 G4:4 B4:4 | C5:4 A4:4 G4:4 r:2 C5:2 | B4:4 A4:4 G4:4 G4:4 | F4:2 E4:2 D4:4 C4:6
+chords: - | G7 Em | G7 C | Am | C | D7 Em | G7 | G7 | C
