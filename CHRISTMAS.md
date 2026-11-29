@@ -144,8 +144,13 @@ Bildschirm zuerst.
    läuft mit Begleitung im Takt, in Schleife – fertig. Offen: was die Begleitung bei
    MELODIE + AKKORD und AKKORDE macht. Zurückgestellt (vom Nutzer anders gewünscht): ein Play-Along im Takt mit
    Schlagwerk, wartend oder fortlaufend, mit Trefferquote.
-4. **Instrumente:** etwa 20 weihnachtliche Klänge auf PRESETS, mit Namen und Symbol links im Display. Teilen sich
-   Instrumente ein Symbol (etwa mehrere Glocken), haben sie verschiedene Farben.
+4. **Instrumente** – fertig: 20 auf PRESETS (Engine, Preset, Lautstärke wie beim Freund mit demselben Preset):
+   Klavier (SAMPLE PIANO), E-Piano (FM6 TINE EP), Orgel (WHEEL FULL ORGAN), Gospel-Orgel (WHEEL GOSPEL), Streicher
+   (ANALOG STRINGS), sanfte Streicher (ANALOG PWM STR), Harfe (PHYS HARP), Chor (VOICE CHOIR AAH), Kinderchor (TRIO
+   CHIP CHOIR), Flöte (SAMPLE FLUTE), sanfte Flöte (WHEEL SOFT FLUTE), Trompete (PHASE BRASS), Bläser (ANALOG BRASS),
+   Glocken (FM6 BELL), Kirchenglocke (TRIO RING BELL), Glockenspiel (PHYS BELL TREE), Marimba (PHYS MARIMBA), Kalimba
+   (PHYS KALIMBA), Glitzer (GRAIN SHIMMER), Winterwolke (GRAIN CLOUD PAD). Symbol links (Klaviatur, Pfeifen, Geige,
+   Harfe, Gesicht, Flöte, Trompete, Glocke, Klangstäbe, Schneeflocke); gleiche Symbole in eigenen Farben.
 5. **Lieder:** 17 sind drin (A bis Z sortiert). Noch offen: die Lieder, die ich aus dem Kopf aufgeschrieben habe
    (Deck the Halls, Jingle Bells, We Wish You, Weihnachtsmann), gegen eine Partitur prüfen; Joy to the World fehlt
    (Rhythmus unsicher). Reserve: Vom Himmel hoch, Fröhliche Weihnacht überall, Herbei o ihr Gläubigen.
@@ -170,14 +175,15 @@ noch offen); die Lieder haben schon `title_en`.
 | ARP | AKKORD-TASTEN: jede Taste spielt ihren Dreiklang in der Tonart des Lieds (C, Dm, Em, F …) mit dem eigenen Instrument; ARP leuchtet |
 | KNOB 2 | Blinken im Rhythmus: rechts an (3/4 der Notenlänge an), links aus |
 | FX | ENDLOS: am Liedende kein JA!, sofort wieder von vorn; FX leuchtet |
-| PRESETS | Klang (noch die Rainbow-Freunde; die Instrumente kommen in Meilenstein 4) |
+| PRESETS | Instrument (20, siehe unten); der Name 2 s in der Stufenzeile |
+| HOME | kurz: ein Überraschungs-Instrument (lang wie bisher: das Erwachsenen-Menü) |
 
 ## Bildschirm (Stand jetzt)
 
 - Oben der Liedtitel (bis 18 Zeichen), darunter der Name der Stufe (MELODIE … AKKORDE).
 - Unten rechts, was an ist: roter Punkt (AUFTRITT), kleine Klaviatur (Begleitung), gelber Punkt (ARP-Blinken).
 - Ab MELODIE + BASS steht der Akkord unter dem Instrument: groß der Grundton, klein DUR, MOLL oder SEPTIME.
-- Links das Instrument (vorläufig eine Glocke), in der Mitte der Ton zum Spielen groß in seiner Farbe, rechts die
+- Links das Instrument als Symbol in seiner Farbe, in der Mitte der Ton zum Spielen groß in seiner Farbe, rechts die
   nächsten zwei. Der Notenbereich steht 4 px unter der Zeile mit der Stufe.
 - Unter jedem Ton ein Balken in seiner Farbe, so lang wie der Ton (ohne Lücken), links daneben eine folgende Pause als
   grauer Rahmen. Der Balken läuft von rechts nach links ab: erst der Ton (beim Halten, im Tempo), dann die Pause;
