@@ -1,4 +1,6 @@
-# Deck the Halls (Welsh, 16th century; public domain). Written down as it is sung, in C.
+# Deck the Halls (Welsh, 16th century; public domain). Written down as it is sung, in C; checked against
+# "Deck the Halls.mid" (Wikimedia Commons, its tune's track): the same, except that bar 11 keeps the traditional F#
+# (the file has F) and bars 4, 8, 12 end on a half note (the file lifts off an eighth early).
 title: DECK THE HALLS
 title_en: DECK THE HALLS
 meter: 4/4

@@ -1,4 +1,5 @@
-# We Wish You a Merry Christmas (English, 16th century; public domain), the first verse. Written down as it is sung, in C.
+# We Wish You a Merry Christmas (English, 16th century; public domain), the first verse. Written down as it is sung, in C; checked
+# against "We Wish You A Merry Christmas.mid" (Wikimedia Commons): the same notes and lengths.
 title: WE WISH YOU
 title_en: WE WISH YOU
 meter: 3/4
