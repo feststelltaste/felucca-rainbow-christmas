@@ -166,8 +166,10 @@ noch offen); die Lieder haben schon `title_en`.
 | PLAY | Lied vorhören, in der eingestellten Stufe und im eingestellten Tempo (Melodie und Akkorde); nochmal: Stopp |
 | SEQ | Begleitung: bei jedem richtigen Ton der Akkord + Bass; jeder Druck der nächste Klang: STREICHER, CHOR, ORGEL, GLOCKEN, KLAVIER, DEIN KLANG (das eigene Instrument), AUS; SEQ leuchtet, solange sie an ist |
 | REC | AUFTRITT: ein Takt Einzählen, dann läuft das Lied mit Begleitung im Takt weiter (wartet nicht), in Schleife bis REC wieder; REC leuchtet |
-| SCL (am FM-1 „SEL“) | Buchstaben oder Notenblatt |
-| ARP | Die nächste Taste blinkt im Rhythmus (3/4 der Notenlänge an); ARP leuchtet |
+| SCL (am FM-1 „SEL“) | Buchstaben oder Notenblatt; leuchtet beim Notenblatt |
+| ARP | AKKORD-TASTEN: jede Taste spielt ihren Dreiklang in der Tonart des Lieds (C, Dm, Em, F …) mit dem eigenen Instrument; ARP leuchtet |
+| KNOB 2 | Blinken im Rhythmus: rechts an (3/4 der Notenlänge an), links aus |
+| FX | ENDLOS: am Liedende kein JA!, sofort wieder von vorn; FX leuchtet |
 | PRESETS | Klang (noch die Rainbow-Freunde; die Instrumente kommen in Meilenstein 4) |
 
 ## Bildschirm (Stand jetzt)
@@ -177,8 +179,10 @@ noch offen); die Lieder haben schon `title_en`.
 - Ab MELODIE + BASS steht der Akkord unter dem Instrument: groß der Grundton, klein DUR, MOLL oder SEPTIME.
 - Links das Instrument (vorläufig eine Glocke), in der Mitte der Ton zum Spielen groß in seiner Farbe, rechts die
   nächsten zwei. Der Notenbereich steht 4 px unter der Zeile mit der Stufe.
-- Unter jedem Ton ein Balken in seiner Farbe, so lang wie der Ton (ohne Lücken). Beim Halten läuft er im Tempo ab,
-  der leere Teil bleibt als Umriss; der nächste Ton kommt, wenn der Balken leer ist oder losgelassen wird.
+- Unter jedem Ton ein Balken in seiner Farbe, so lang wie der Ton (ohne Lücken), links daneben eine folgende Pause als
+  grauer Rahmen. Der Balken läuft von rechts nach links ab: erst der Ton (beim Halten, im Tempo), dann die Pause;
+  der leere Teil bleibt als Umriss. Während der Pause leuchtet keine Taste, danach der nächste Ton. Nach dem
+  letzten Ton keine Pause.
 - Notenblatt (SCL): Violinschlüssel, ein Takt auf einmal, Noten an ihrer Stelle im Takt, gespielte blass, die zu
   spielende farbig; umgeblättert wird am Taktende.
 - Unten Fortschritt und die 27 Tasten (F3 bis G5): zu spielende Tasten in ihrer Notenfarbe, gehaltene grau. Ist der
