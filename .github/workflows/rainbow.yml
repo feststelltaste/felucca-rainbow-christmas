@@ -9,7 +9,7 @@
 # private address on the same site: https://USER.github.io/REPO/PRIVATE_PATH/ (not listed anywhere, not indexed;
 # anyone who learns the address can open it, so it is not for posting).
 # The browser version needs nothing from JieLi, so it is published even if the firmware job fails. It is tested
-# first (web/emu/emu_test.mjs, and web/emu/kid_test.mjs for Rainbow mode): a red test publishes nothing.
+# first (web/emu/emu_test.mjs, and web/emu/xmas_test.mjs for Christmas mode): a red test publishes nothing.
 # installer-pin.txt: the number of an earlier run whose firmware the public installer serves instead of the newest build
 # (a rollback that discards nothing: every build stays, only the installer's package is the older one). Empty: the newest.
 # Setup: Actions enabled on the fork, and Settings > Pages > Source set to "GitHub Actions".
@@ -34,7 +34,7 @@ env:
   SDK_TAG: AC79NN_SDK_V1.2.1_2023-12-13   # the SDK version build.py was tested with
   EMSDK_VERSION: 3.1.74
   BUILD_TAG: rb                           # added to the version, so ABOUT shows this is our build (v1.0.5.2-rb)
-  LANGS: pt de fr es it nl sv no da ja    # Rainbow mode's other languages (tools/lang/LL.py)
+  LANGS: de                              # Christmas mode's other languages (tools/lang/LL.py); German only, so far
 
 jobs:
   firmware:
@@ -190,10 +190,10 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Test the browser build (Felucca's own checks, then Rainbow mode's)
+      - name: Test the browser build (Felucca's own checks, then Christmas mode's)
         run: |
           node web/emu/emu_test.mjs build/emu/felucca.wasm
-          if [ -f web/emu/kid_test.mjs ]; then node web/emu/kid_test.mjs build/emu/felucca.wasm; fi
+          node web/emu/xmas_test.mjs build/emu/felucca.wasm
           mv build/emu build/emu-en
 
       - name: Build and test the other languages' browser versions
@@ -204,7 +204,7 @@ jobs:
             KID_LANG=$l python3 -c "import sys; sys.path.insert(0, 'tools'); import build; build.generate()"
             python3 tools/gen_kid_lang.py "$l" build/gen/kid_lang.c
             EMU_PREVIEW=0 EMU_CFLAGS=-DKID_LANG=1 sh web/emu/build.sh
-            node web/emu/kid_test.mjs build/emu/felucca.wasm
+            node web/emu/xmas_test.mjs build/emu/felucca.wasm
             mkdir -p build/langs
             mv build/emu "build/langs/$l"
           done
