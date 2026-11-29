@@ -155,6 +155,17 @@ Bildschirm zuerst.
 6. **MIDI-Keyboard:** MIDI-Noten zählen schon im Spiel (jede Oktave). Offen: die weite Lage für Akkorde.
 7. **Fürs Gerät:** deutsche Firmware, alle Tests grün, Sicherheits-Checkliste fürs FM-1 v2. Aufgespielt wird
    erst, wenn der Rettungsweg bereitliegt.
+   - Basis ist Joshs `main` (`ea66197`, 26.11.2026), kein Release: es gibt keine Tags, Felucca darunter ist v1.1.5 im
+     „field testing“.
+   - Geprüft am 29.11.2026: der Update-Lader ist Byte für Byte der des Originals (SHA-256 `d71d1b7c…`); der
+     Weihnachtsmodus ändert nur `kid.c` und `midi_control.c` und schreibt nirgends in den Flash; die Tests für
+     Flash-Chip, Update-Einstieg, Lader, Installer und Speicher sind grün.
+   - **Auf ein FM-1 mit dem Logo unter dem Display (UC25HQ80) nie einen Stand vor `87036bd` (08.11.2026) spielen**:
+     ohne die Chip-Korrektur speichert es nichts mehr und nimmt keine Updates mehr an. Joshs früher angepinnter Stand
+     `2539ec9` und jede ältere Felucca- oder Rainbow-Version sind deshalb tabu. M-VAVEs Original-Firmware kennt den
+     Chip.
+   - Erster Versuch auf dem Gerät: Joshs aktueller Rainbow mode, dann sofort zurück zur Original-Firmware. Erst wenn
+     beides klappt, der Weihnachtsmodus.
 
 Sprache: erst Deutsch (`--lang de`). Englisch kommt später dazu (eine umschaltbare Firmware oder zwei Dateien ist
 noch offen); die Lieder haben schon `title_en`.
