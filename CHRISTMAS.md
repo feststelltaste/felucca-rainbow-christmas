@@ -161,22 +161,31 @@ noch offen); die Lieder haben schon `title_en`.
 
 ## Bedienung (Stand jetzt)
 
-| Knopf | Funktion |
+| Regler | normal | ENV-Seite offen | LFO-Seite offen |
+| --- | --- | --- | --- |
+| SELECT | Lied, A bis Z | | |
+| ALGORITHM | MELODIE, MELODIE + BASS, MELODIE + AKKORD, AKKORDE (das Lied beginnt von vorn) | | |
+| PRESETS | Instrument (20); der Name 2 s in der Stufenzeile | | |
+| KNOB 1 | Tempo 25–150 % (zeigt BPM) | ANSCHLAG | LFO TEMPO |
+| KNOB 2 | Lautstärke der Begleitung (−5 … +5) | ABFALL | VIBRATO |
+| KNOB 3 | HALL 0–10 | HALTEN | WAH-WAH |
+| KNOB 4 | AUSKLANG 0–10 | AUSKLANG (Grundwert) | TREMOLO |
+| MASTER | Lautstärke | | |
+
+| Taste | Funktion (LED an, solange es an ist) |
 | --- | --- |
-| SELECT | Lied, A bis Z |
-| ALGORITHM | Was gespielt wird: MELODIE, MELODIE + BASS, MELODIE + AKKORD, AKKORDE (das Lied beginnt von vorn) |
-| KNOB 1 | Tempo, 25 bis 150 % in 5-%-Schritten; beim Drehen 2 s lang die BPM statt der Stufe |
-| PLAY | Lied vorhören, in der eingestellten Stufe und im eingestellten Tempo (Melodie und Akkorde); nochmal: Stopp |
-| SEQ | Begleitung: bei jedem richtigen Ton der Akkord + Bass; jeder Druck der nächste Klang: STREICHER, CHOR, ORGEL, GLOCKEN, KLAVIER, DEIN KLANG (das eigene Instrument), AUS; SEQ leuchtet, solange sie an ist |
-| REC | AUFTRITT: ein Takt Einzählen, dann läuft das Lied mit Begleitung im Takt weiter (wartet nicht), in Schleife bis REC wieder; REC leuchtet |
-| SCL (am FM-1 „SEL“) | Buchstaben oder Notenblatt; leuchtet beim Notenblatt |
-| ARP | AKKORD-TASTEN: jede Taste spielt ihren Dreiklang in der Tonart des Lieds (C, Dm, Em, F …) mit dem eigenen Instrument; ARP leuchtet |
-| KNOB 2 | Blinken im Rhythmus: rechts an (3/4 der Notenlänge an), links aus |
-| FX | ENDLOS: am Liedende kein JA!, sofort wieder von vorn; FX leuchtet |
-| KNOB 3 | HALL 0–10 (P_REV über dem Grundwert des Instruments) |
-| KNOB 4 | AUSKLANG 0–10 (P_REL über dem Grundwert des Instruments) |
-| PRESETS | Instrument (20, siehe unten); der Name 2 s in der Stufenzeile |
-| HOME | kurz: ein Überraschungs-Instrument (lang wie bisher: das Erwachsenen-Menü) |
+| FX | Effekt: ECHO, CHORUS, ECHO + CHORUS, AUS |
+| SCL (am FM-1 „SEL“) | Buchstaben oder Notenblatt |
+| ENV / LFO | Hüllkurven- bzw. LFO-Seite für KNOB 1–4 auf/zu |
+| EDIT | ENDLOS: am Liedende kein JA!, sofort wieder von vorn |
+| GLO | Metronom (Holzblock auf jedem Schlag, der erste im Takt höher) |
+| HOME | kurz: Überraschungs-Instrument; 1 s: Erwachsenen-Menü; mit SAVE 3 s: das volle Felucca |
+| SAVE | Blinken im Rhythmus an/aus (kein Rainbow-WRITE) |
+| ARP | AKKORD-TASTEN: jede Taste ihr Dreiklang in der Tonart des Lieds |
+| SEQ | Begleitung: STREICHER, CHOR, ORGEL, GLOCKEN, KLAVIER, DEIN KLANG, AUS |
+| PLAY | Lied vorhören (mit Begleitung, wenn sie an ist) |
+| REC | AUFTRITT: einzählen, dann läuft das Lied mit Begleitung im Takt, in Schleife bis REC |
+| OCT− / OCT+ | Instrument bis zwei Oktaven tiefer/höher |
 
 ## Bildschirm (Stand jetzt)
 
