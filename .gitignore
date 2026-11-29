@@ -14,3 +14,9 @@ tools/video/island/frames*/
 tools/video/island/logs/
 tools/video/island/*.wav
 tools/video/island/*.mp4
+
+# Emscripten for the browser emulator (web/emu/build.sh), cloned here locally
+/emsdk/
+
+# Windows download marks
+*:Zone.Identifier
