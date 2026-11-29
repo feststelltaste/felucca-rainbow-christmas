@@ -9,9 +9,9 @@
  *   ALGORITHM   how the keys play, a step a turn, each with a picture: 1 FRIEND, 3 FRIENDS (a key plays the major
  *               chord built on it, black keys too), STRUM (an Omnichord: black keys pick a chord, white keys strum it), ACCORDION (a black key plays
  *               its chord, white keys their own notes), GUESS (an ear game: a friend sings a note,
- *               the child finds it), FOLLOW (songs to learn: the next key lights, SEQ the next song). Keys held together
- *               show their letters in their colours and the chord's name
- *   SELECT      the beat slower / faster
+ *               the child finds it), FOLLOW (songs to learn: the next key lights, SELECT or SEQ the next song). Keys held
+ *               together show their letters in their colours and the chord's name
+ *   SELECT      the beat slower / faster; in FOLLOW, the song (right the next, left the one before)
  *   KNOB 1      big / small: the octave (low notes, a big friend; high notes, a small one); OCT- / OCT+ too
  *   KNOB 2      day / night: the sky, the sun and the moon, and the sound gets darker (FX filter)
  *   KNOB 3      echo: delay and reverb, and copies of the friend that follow it
@@ -1637,6 +1637,15 @@ static uint32_t kid_song_key(uint32_t song_i, uint32_t i)       /* note i of a s
     return 99u;
 }
 
+static void kid_follow_song(int32_t d)                         /* FOLLOW: the next song (d 1) or the one before (d -1), */
+{                                                              /* from its first note (SEQ, SELECT) */
+    kid.f_song = (uint8_t)(((int32_t)kid.f_song + d + (int32_t)KID_NSONGS) % (int32_t)KID_NSONGS);
+    kid.f_pos = 0;
+    kid.f_done_ms = 0;
+    kid.st_n = 0;
+    kid_hint(KH_SONG);
+}
+
 /* CHORDS (u/Yablan's idea): lessons of four chords, from first chords to lofi. A chord's keys light up and its name and
  * letters show; holding exactly its keys plays it, says YES and lights the next. With PLAY a slow, swung LOFI beat runs,
  * each chord gets a bar (the bass plays its root) and the next one blinks a beat early. Voiced so the hand barely
@@ -2101,11 +2110,7 @@ static void kid_input(void)
                 break;
             }
             if (kid.mode == KM_FOLLOW && !kw.on) {   /* FOLLOW: the next song */
-                kid.f_song = (uint8_t)((kid.f_song + 1u) % KID_NSONGS);
-                kid.f_pos = 0;
-                kid.f_done_ms = 0;
-                kid.st_n = 0;
-                kid_hint(KH_SONG);
+                kid_follow_song(1);
                 break;
             }
             if (kw.on) {                          /* WRITE: no beat, then each of them */
@@ -2305,7 +2310,10 @@ static void kid_input(void)
         kid_hint(KH_KEY);
     } else
 #endif
-    if (s != 0) {
+    if (s != 0 && kid.mode == KM_FOLLOW && !kw.on) {             /* FOLLOW: the song, a step a turn */
+        any = 1u;
+        kid_follow_song(s > 0 ? 1 : -1);
+    } else if (s != 0) {
         any = 1u;
         song.g[G_BPM] = (int16_t)clamp(song.g[G_BPM] + s * 5, 60, 180);
         kid_hint(KH_SPEED);

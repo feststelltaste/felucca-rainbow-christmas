@@ -11,7 +11,7 @@ PAGE = {   # its page on the site (web/make_lang_page.py)
     'install': 'Auf den FM-1 spielen',
     'note': 'Kein FM-1? Man kann trotzdem spielen, mit den Tasten auf dem Bildschirm oder der Computertastatur. Der Installer und die Browserseite sind noch auf Englisch, aber das Spielzeug spricht Deutsch.',
     'inside': 'Was drin ist',
-    'facts': ['Alles auf dem Bildschirm ist auf Deutsch, und die Noten heißen C D E F G A H, wie in der Schule. Jede Taste zeigt ihren Ton groß und in seiner Farbe.', '95 Freunde, jeder mit eigenem Bild, Klang, Himmel und Lieblingsbeat, alle mit deutschen Namen: EINHORN, SCHNEEMANN, SEEPFERDCHEN.', 'FOLGEN lässt die nächste Taste von 21 Liedern leuchten, von Alle meine Entchen und Hänschen klein bis Kuckuck, Kuckuck und Stille Nacht.', 'Für Erwachsene: HOME eine Sekunde halten, dann OCT- oder OCT+ für die Lautstärke, oder KNOB 1 nach links, um die Notenlinien auszublenden. HOME und SAVE 3 Sekunden zusammen halten führt zurück zum Felucca-Synth.'],
+    'facts': ['Alles auf dem Bildschirm ist auf Deutsch, und die Noten heißen C D E F G A H, wie in der Schule. Jede Taste zeigt ihren Ton groß und in seiner Farbe.', '95 Freunde, jeder mit eigenem Bild, Klang, Himmel und Lieblingsbeat, alle mit deutschen Namen: EINHORN, SCHNEEMANN, SEEPFERDCHEN.', 'FOLGEN lässt die nächste Taste von Weihnachtsliedern leuchten, von Stille Nacht und O Tannenbaum bis Jingle Bells.', 'Für Erwachsene: HOME eine Sekunde halten, dann OCT- oder OCT+ für die Lautstärke, oder KNOB 1 nach links, um die Notenlinien auszublenden. HOME und SAVE 3 Sekunden zusammen halten führt zurück zum Felucca-Synth.'],
     'songs': 'Die Lieder',
     'source': 'Die Noten jedes Liedes stammen aus der Partitur im Wikipedia-Artikel darüber.',
     'footer': 'Kostenlos und quelloffen (GPL-3.0), gebaut auf Felucca von Leo Kuroshita und Hügelton Instruments. Ein Fanprojekt: M-VAVE hat es nicht gemacht und unterstützt es nicht.',
@@ -28,7 +28,7 @@ WORDS = {
     "BLACK KEY CHORDS\\nSWEEP THE WHITE\\nKEYS TO STRUM": "SCHWARZ GIBT DEN\\nAKKORD WEISS\\nSTREICHT IHN",
     "HOLD A BLACK KEY\\nPLAY A TUNE ON\\nTHE WHITE KEYS": "HALT SCHWARZ\\nSPIEL DIE MELODIE\\nAUF WEISS",
     "A FRIEND SINGS\\nFIND THE NOTE\\nPLAY HEARS AGAIN": "EIN FREUND SINGT\\nFINDE DEN TON\\nPLAY NOCHMAL",
-    "PLAY THE KEY\\nTHAT LIGHTS UP\\nSEQ PICKS A SONG": "DRÜCK DIE TASTE\\nDIE LEUCHTET\\nSEQ NEUES LIED",
+    "PLAY THE KEY\\nTHAT LIGHTS UP\\nSEQ PICKS A SONG": "DRÜCK DIE TASTE\\nDIE LEUCHTET\\nSELECT NEUES LIED",
     "HOLD ALL THE KEYS\\nTHAT LIGHT UP\\nSEQ PICKS LESSONS": "HALT DIE TASTEN\\nDIE LEUCHTEN\\nSEQ WÄHLT ÜBUNG",
     "LISTEN TO THE\\nFRIEND\\nTHEN PLAY IT BACK": "HÖR GUT ZU\\nUND SPIEL ES NACH",
     # the top row's tricks
@@ -91,76 +91,36 @@ HATS = {"PARTY": "PARTY", "CROWN": "KRONE", "TOP HAT": "ZYLINDER", "BUCKET": "FI
         "BEANIE": "MÜTZE", "WESTERN": "COWBOY", "CHEF": "KOCH", "PROPELLER": "PROPELLER", "FLOWERS": "BLUMEN",
         "STAR": "STERN"}
 
-# FOLLOW's songs: German children's songs, each taken note for note from the score in a Wikipedia article (named above
-# it; the article's LilyPond rendered to MIDI and its tune read back, tools: see RAINBOW.md), and moved, where
-# it says, to fit the keys at OCT 0 (F3 .. G5) with the fewest black keys. A score that repeats itself whole
-# is played once. Then a few known everywhere, the same notes as kid.c's English list.
+# FOLLOW's songs: Christmas songs (CHRISTMAS.md). O TANNENBAUM and STILLE NACHT are taken note for note from the score in
+# their Wikipedia articles (the article's LilyPond rendered to MIDI and its tune read back, tools/wiki_song.py), moved,
+# where it says, to fit the keys at OCT 0 (F3 .. G5) with the fewest black keys. The others are written down from the
+# tune as it is sung, in C, and still to be checked by ear and against a score.
 # FOLLOW's songs' pictures: a friend each (gen_kid_art.py FRIENDS), shown beside the song's name and while it plays,
 # so a child who can't read yet knows which song it is (u/jrej); no two the same
 SONG_PICS = {
-    'ALLE ENTCHEN': 'DUCKY',
-    'HÄNSCHEN KLEIN': 'TURTLE',
-    'ALLE VÖGEL': 'FLUTE BIRD',
-    'KUCKUCK': 'OWL',
-    'SUMM SUMM SUMM': 'BEE',
-    'FUCHS': 'FOX',
-    'HÄSCHEN': 'BUNNY',
-    'VOGELHOCHZEIT': 'PEACOCK',
-    'BACKE BACKE': 'DONUT',
-    'BRÜDERCHEN': 'GIRAFFE',
-    'HÄNSEL GRETEL': 'SNAIL',
-    'GRÜN GRÜN GRÜN': 'RAINBOW',
-    'LATERNE': 'FIREFLY',
-    'HOPP HOPP HOPP': 'HORSE',
-    'STERNLEIN': 'STAR',
-    'GUTEN ABEND': 'PANDA',
-    'BRUDER JAKOB': 'BEAR',
-    'ZUM GEBURTSTAG': 'CUPCAKE',
-    'FREUDE': 'PIANO PAL',
-    'O TANNENBAUM': 'PENGUIN',
     'STILLE NACHT': 'NIGHT LIGHT',
+    'O TANNENBAUM': 'PENGUIN',
+    'JINGLE BELLS': 'SNOWMAN',
+    'WEIHNACHTSMANN': 'STAR',
+    'WE WISH YOU': 'CUPCAKE',
+    'JOY TO WORLD': 'GOLD DUCKY',
+    'DECK THE HALLS': 'FIREFLY',
 }
 
 SOLFA_SONGS = []
 SONGS = [
-    # Alle meine Entchen (de.wikipedia.org, its score)
-    ("ALLE ENTCHEN", "C4 D4 E4 F4 G4 G4 A4 A4 A4 A4 G4 A4 A4 A4 A4 G4 F4 F4 F4 F4 E4 E4 D4 D4 D4 D4 C4"),
-    # Hänschen klein (de.wikipedia.org, its score, moved +2)
-    ("HÄNSCHEN KLEIN", "D5 B4 B4 C5 A4 A4 G4 A4 B4 C5 D5 D5 D5 D5 B4 B4 C5 A4 A4 G4 B4 D5 D5 G4 A4 A4 A4 A4 A4 B4 C5 B4 B4 B4 B4 B4 C5 D5 D5 B4 B4 C5 A4 A4 G4 B4 D5 D5 G4"),
-    # Alle Vögel sind schon da (de.wikipedia.org, its score, moved -2)
-    ("ALLE VÖGEL", "C4 E4 G4 C5 A4 C5 A4 G4 F4 G4 E4 C4 D4 C4 G4 G4 F4 F4 E4 G4 E4 D4 G4 G4 F4 F4 E4 G4 E4 D4 C4 E4 G4 C5 A4 C5 A4 G4 F4 G4 E4 C4 D4 C4"),
-    # Kuckuck, Kuckuck, ruft's aus dem Wald (de.wikipedia.org, its score)
-    ("KUCKUCK", "D5 B4 D5 B4 A4 G4 A4 G4 A4 A4 B4 C5 A4 B4 B4 C5 D5 B4 D5 B4 D5 B4 C5 B4 A4 G4"),
-    # Summ, summ, summ (de.wikipedia.org, its score)
-    ("SUMM SUMM SUMM", "D5 C5 B4 A4 B4 C5 A4 G4 B4 C5 D5 B4 A4 B4 C5 A4 B4 C5 D5 B4 A4 B4 C5 A4 D5 C5 B4 A4 B4 C5 A4 G4"),
-    # Fuchs, du hast die Gans gestohlen (de2.wikipedia.org, its score, moved -2)
-    ("FUCHS", "C4 D4 E4 F4 G4 G4 G4 G4 A4 F4 C5 A4 G4 A4 F4 C5 A4 G4 G4 F4 F4 F4 F4 E4 E4 E4 E4 D4 E4 D4 C4 E4 G4 G4 F4 F4 F4 F4 E4 E4 E4 E4 D4 E4 D4 C4"),
-    # Häschen in der Grube (de.wikipedia.org, its score, moved -2)
-    ("HÄSCHEN", "C4 D4 E4 F4 G4 G4 A4 F4 C5 A4 G4 A4 F4 C5 A4 G4 G4 F4 F4 F4 F4 E4 E4 E4 D4 E4 D4 C4 E4 G4 G4 G4 C5 G4 G4 C5 G4 G4 C4"),
-    # Die Vogelhochzeit (de.wikipedia.org, its score, moved +5)
-    ("VOGELHOCHZEIT", "E5 G5 E5 G5 E5 F5 D5 F5 D5 E5 C5 G5 E5 D5 G5 G5 G5 E5 C5 C5 C5 G5 E5 D5 D5 D5 G5 F5 E5 C5 D5 B4 C5"),
-    # Backe, backe Kuchen (de.wikipedia.org, its score, moved -2)
-    ("BACKE BACKE", "G4 G4 A4 A4 G4 E4 C4 G4 G4 A4 A4 G4 E4 G4 G4 A4 A4 G4 G4 E4 C4 G4 G4 A4 A4 G4 G4 E4 E4 G4 G4 G4 E4 G4 G4 G4 E4 G4 G4 E4 G4 G4 A4 A4 G4 G4 E4 C5 G4 F4 E4 D4 C4"),
-    # Brüderchen, komm tanz mit mir (de.wikipedia.org, its score, moved +5)
-    ("BRÜDERCHEN", "G4 C5 C5 C5 B4 D5 G4 G4 B4 D5 F5 E5 G5 C5 E5 E5 F5 D5 D5 E5 C5 C5 D5 D5 B4 B4 C5"),
-    # Hänsel und Gretel verliefen sich im Wald (de.wikipedia.org, its score, moved -2)
-    ("HÄNSEL GRETEL", "G4 E4 F4 G4 E4 C4 D4 D4 D4 E4 C4 G4 E4 F4 G4 E4 C4 D4 D4 D4 E4 C4 C4 D4 D4 D4 E4 F4 D4 D4 E4 E4 E4 F4 G4 G4 E4 F4 G4 E4 C4 D4 D4 D4 E4 C4"),
-    # Grün, grün, grün sind alle meine Kleider (de.wikipedia.org, its score, moved +5)
-    ("GRÜN GRÜN GRÜN", "C5 C5 D5 D5 B4 B4 A4 B4 C5 G4 C5 C5 D5 D5 B4 B4 A4 B4 C5 E5 E5 G5 F5 F5 D5 D5 D5 F5 E5 E5 C5 C5 D5 D5 B4 A4 B4 C5"),
-    # Ich geh' mit meiner Laterne (de.wikipedia.org, its score)
-    ("LATERNE", "D4 G4 G4 B4 G4 B4 D5 B4 G4 A4 A4 A4 A4 B4 A4 G4 D4 G4 G4 B4 G4 B4 D5 B4 G4 A4 A4 A4 B4 A4 G4 B4 D5 B4 G4 B4 D5 B4 G4 G4 A4 A4 A4 A4 B4 A4 G4 B4 D5 B4 G4 B4 D5 B4 G4 G4 A4 A4 A4 A4 B4 A4 G4"),
-    # Hopp, hopp, hopp, Pferdchen, lauf Galopp (de2.wikipedia.org, its score, moved +5)
-    ("HOPP HOPP HOPP", "C5 E5 G5 G5 F5 E5 D5 C5 D5 D5 B4 G4 G5 G5 E5 C5 D5 D5 B4 G4 G5 G5 E5 C5 C5 D5 E5 F5 G5 G5 F5 E5 D5 C5"),
-    # Weißt du, wie viel Sternlein stehen (de.wikipedia.org, its score, moved +2)
-    ("STERNLEIN", "G4 A4 B4 B4 C5 A4 E5 D5 D5 B4 D5 D5 C5 C5 D5 C5 B4 G4 A4 B4 B4 C5 A4 E5 D5 D5 B4 D5 D5 C5 C5 D5 C5 B4 D5 B4 B4 A4 A4 E5 C5 C5 B4 B4 D5 B4 B4 A4 A4 E5 C5 C5 B4 B4 G4 A4 B4 B4 C5 A4 E5 D5 B4 D5 D5 C5 C5 D5 C5 B4"),
-    # Guten Abend, gut' Nacht (Brahms) (de.wikipedia.org, its score, moved -3)
-    ("GUTEN ABEND", "E4 E4 G4 E4 E4 G4 E4 G4 C5 B4 A4 A4 G4 D4 E4 F4 D4 D4 E4 F4 D4 F4 B4 A4 G4 B4 C5 C4 C4 C5 A4 F4 G4 E4 C4 F4 G4 A4 E4 G4 C4 C4 C5 A4 F4 G4 E4 C4 F4 G4 F4 E4 D4 C4"),
-    # Frère Jacques (de.wikipedia.org, its score, moved -2)
-    ("BRUDER JAKOB", "C4 D4 E4 C4 C4 D4 E4 C4 E4 F4 G4 E4 F4 G4 G4 A4 G4 F4 E4 C4 G4 A4 G4 F4 E4 C4 C4 G3 C4 C4 G3 C4"),
-    ("ZUM GEBURTSTAG", "G3 G3 A3 G3 C4 B3 G3 G3 A3 G3 D4 C4 G3 G3 G4 E4 C4 B3 A3 F4 F4 E4 C4 D4 C4"),   # known everywhere (as kid.c's English list)
-    ("FREUDE", "E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4 D4 D4 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4 C4 C4"),   # known everywhere (as kid.c's English list)
-    # O Tannenbaum (de.wikipedia.org, its score, moved -7)
-    ("O TANNENBAUM", "G3 C4 C4 C4 D4 E4 E4 E4 E4 D4 E4 F4 B3 D4 C4 G4 G4 E4 A4 G4 G4 F4 F4 F4 F4 D4 G4 F4 F4 E4 E4 G3 C4 C4 C4 D4 E4 E4 E4 E4 D4 E4 F4 B3 D4 C4"),
     # Stille Nacht, heilige Nacht (de.wikipedia.org, its score, moved -2)
     ("STILLE NACHT", "G4 A4 G4 E4 G4 A4 G4 E4 D5 CS5 D5 B4 C5 B4 C5 G4 A4 A4 C5 B4 A4 G4 A4 G4 E4 A4 A4 C5 B4 A4 G4 A4 G4 E4 B4 B4 B4 D5 C5 B4 C5 E5 C5 G4 E4 G4 F4 D4 C4"),
+    # O Tannenbaum (de.wikipedia.org, its score, moved -7)
+    ("O TANNENBAUM", "G3 C4 C4 C4 D4 E4 E4 E4 E4 D4 E4 F4 B3 D4 C4 G4 G4 E4 A4 G4 G4 F4 F4 F4 F4 D4 G4 F4 F4 E4 E4 G3 C4 C4 C4 D4 E4 E4 E4 E4 D4 E4 F4 B3 D4 C4"),
+    # Jingle Bells, the chorus (written down, in C)
+    ("JINGLE BELLS", "E4 E4 E4 E4 E4 E4 E4 G4 C4 D4 E4 F4 F4 F4 F4 F4 E4 E4 E4 E4 E4 D4 D4 E4 D4 G4 E4 E4 E4 E4 E4 E4 E4 G4 C4 D4 E4 F4 F4 F4 F4 F4 E4 E4 E4 E4 G4 G4 F4 D4 C4"),
+    # Morgen kommt der Weihnachtsmann (the tune of Twinkle, Twinkle, written down, in C)
+    ("WEIHNACHTSMANN", "C4 C4 G4 G4 A4 A4 G4 F4 F4 E4 E4 D4 D4 C4 G4 G4 F4 F4 E4 E4 D4 G4 G4 F4 F4 E4 E4 D4 C4 C4 G4 G4 A4 A4 G4 F4 F4 E4 E4 D4 D4 C4"),
+    # We Wish You a Merry Christmas (the same notes as kid.c's English list)
+    ("WE WISH YOU", "G4 C5 C5 D5 C5 B4 A4 A4 A4 D5 D5 E5 D5 C5 B4 G4 G4 E5 E5 F5 E5 D5 C5 A4 G4 G4 A4 D5 B4 C5"),
+    # Joy to the World (written down, in C)
+    ("JOY TO WORLD", "C5 B4 A4 G4 F4 E4 D4 C4 G4 A4 A4 B4 B4 C5 C5 C5 B4 A4 G4 G4 F4 E4 E4 E4 E4 E4 E4 F4 G4 F4 E4 D4 D4 D4 D4 E4 F4 E4 D4 C4 C5 A4 G4 F4 E4 F4 E4 D4 C4"),
+    # Deck the Halls (written down, in C)
+    ("DECK THE HALLS", "G4 F4 E4 D4 C4 D4 E4 C4 D4 E4 F4 D4 E4 D4 C4 B3 C4 G4 F4 E4 D4 C4 D4 E4 C4 D4 E4 F4 D4 E4 D4 C4 B3 C4 D4 E4 F4 D4 E4 F4 G4 D4 E4 FS4 G4 A4 B4 C5 B4 A4 G4 G4 F4 E4 D4 C4 D4 E4 C4 A4 A4 A4 A4 G4 F4 E4 D4 C4"),
 ]
