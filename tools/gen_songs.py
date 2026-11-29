@@ -188,6 +188,7 @@ def header(songs):
            "typedef struct {",
            "    const char *title, *title_en;",
            "    uint8_t num, den, bar, pickup, bpm;          /* meter; a bar and the upbeat in sixteenths; tempo */",
+           "    uint8_t key;                                  /* its key: root << 4 | XQ_MAJ or XQ_MIN */",
            "    uint16_t n_notes, n_chords;",
            "    const uint8_t *notes;                         /* n_notes x (MIDI note or 0 a rest, length in 16ths) */",
            "    const uint8_t *chords;                        /* n_chords x (start lo, start hi, root << 4 | XQ_*) */",
@@ -199,7 +200,8 @@ def header(songs):
     out.append("static const xs_song_t XS_SONGS[] = {")
     for i, s in enumerate(songs):
         out.append(f"    {{{c_str(s['title'])}, {c_str(s['title_en'])}, {s['num']}, {s['den']}, {s['bar']}, "
-                   f"{s['pickup']}, {s['bpm']}, {len(s['notes'])}, {len(s['chords'])}, XS_NOTES_{i}, XS_CHORDS_{i}}},")
+                   f"{s['pickup']}, {s['bpm']}, {chord_byte(s['key'])}, {len(s['notes'])}, {len(s['chords'])}, "
+                   f"XS_NOTES_{i}, XS_CHORDS_{i}}},")
     out += ["};", f"#define XS_NSONGS {len(songs)}u", "#endif", ""]
     return "\n".join(out)
 

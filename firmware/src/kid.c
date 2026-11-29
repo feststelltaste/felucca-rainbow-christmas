@@ -487,7 +487,10 @@ static struct {
     uint32_t g_ms, g_yes_ms, g_try_ms;
     uint8_t f_song, f_level;            /* FOLLOW: the song; Christmas mode's level (0 .. 3: LEVEL 1 .. 4) */
     uint16_t f_pos;                     /* FOLLOW: the note the child is on */
-    uint8_t f_blink;                    /* Christmas mode (ARP): the next key blinks as long as its note is held */
+    uint8_t f_blink;                    /* Christmas mode (KNOB 2): the next key blinks as long as its note is held */
+    uint8_t f_chords;                   /* .. ARP: every key plays its chord in the song's key (one-finger chords) */
+    const char *f_msg;                  /* .. a word the level line shows a while (ARP, KNOB 2) */
+    uint32_t f_msg_ms;
     uint32_t f_note_ms;                 /* .. since when the note is the next one (the blink's start) */
     uint32_t f_hold_ms;                 /* Christmas mode: since when the right key is held (its bar runs down), 0 not */
     uint8_t f_tempo;                    /* .. KNOB 1: the speed, in % of the song's own tempo (25 .. 150; 0 read as 100) */
@@ -684,6 +687,10 @@ static void kid_sub(int ok)
     kb_sub_on = (uint8_t)(lv != 0u);
 }
 
+#if KID_XMAS
+static uint32_t kid_song_tonic(uint32_t song_i);  /* (the song's key, 0 = C: after its table) */
+#endif
+
 static void kid_knobs(void)                       /* the knobs' state into the friend's track (track 1) */
 {
     track_t *t = &trk[0];
@@ -705,6 +712,15 @@ static void kid_knobs(void)                       /* the knobs' state into the f
                                                   * YouTube: a chord game that played one note); 1 FRIEND keeps its slide) */
     t->p[P_LEVEL] = (int16_t)clamp(KID_SOUND[kid.fr % KID_N].level - (t->p[P_CHRD] ? 5 : 0), 0, 127);   /* (three voices:
                                                   * 2.5 dB down, about as loud as one: the loudness audit, RAINBOW.md) */
+#if KID_XMAS
+    if (kid.mode == KM_FOLLOW && !drum_track(t)) {               /* Christmas mode, ARP: each key its chord of the song's */
+        t->p[P_CHRD] = kid.f_chords ? CH_DIA3 : CH_OFF;          /* key (chord.c: the scale's triad on it) */
+        t->p[P_ROOT] = kid.f_chords ? (int16_t)kid_song_tonic(kid.f_song) : 0;
+        t->p[P_VOICE] = kid.f_chords ? V_POLY : t->p[P_VOICE];
+        if (kid.f_chords)
+            t->p[P_LEVEL] = (int16_t)clamp(KID_SOUND[kid.fr % KID_N].level - 5, 0, 127);
+    }
+#endif
     t->p[P_AMODE] = kid.arp ? 3 : 0;              /* UPDN */
     t->p[P_ARATE] = 2;                            /* 1/16 */
     {   /* ACCORDION with SPARKLE TUNE (ARP once): the black keys' chords on track 3, the friend's sound with no arp, so
@@ -1718,6 +1734,7 @@ static uint32_t kid_song_len(uint32_t song_i, uint32_t i)       /* how long note
 }
 
 static const char *kid_song_name(uint32_t song_i) { return XS_SONGS[song_i % XS_NSONGS].title; }
+static uint32_t kid_song_tonic(uint32_t song_i) { return XS_SONGS[song_i % XS_NSONGS].key >> 4; }
 
 /* Christmas mode's levels (ALGORITHM): what each step of a song asks for, worked out from its notes and chords as it is
  * played (no table in RAM). On the keys at OCT 0 (F3 .. G5):
@@ -2159,6 +2176,10 @@ static void kid_follow_song(int32_t d)                         /* FOLLOW: the ne
         kid_band_chord(XQ_NONE);
 #endif
     kid.f_song = (uint8_t)(((int32_t)kid.f_song + d + (int32_t)KID_NSONGS) % (int32_t)KID_NSONGS);
+#if KID_XMAS
+    if (kid.f_chords)
+        kid_knobs();                                           /* (ARP's chords: the new song's key) */
+#endif
     kid.f_pos = 0;
     kid.f_done_ms = 0;
     kid.st_n = 0;
@@ -2750,9 +2771,12 @@ static void kid_input(void)
             if (kw.on)
                 break;
 #if KID_XMAS
-            if (kid.mode == KM_FOLLOW) {                          /* Christmas mode: the blink, on and off */
-                kid.f_blink ^= 1u;
-                kid.f_note_ms = fm1_ms;
+            if (kid.mode == KM_FOLLOW) {                          /* Christmas mode: every key its chord, or not */
+                static const char *const ON = "KEY CHORDS", *const OFF = "NO KEY CHORDS";
+                kid.f_chords ^= 1u;
+                kid.f_msg = kid.f_chords ? ON : OFF;
+                kid.f_msg_ms = fm1_ms | 1u;
+                kid_knobs();
                 break;
             }
 #endif
@@ -3036,6 +3060,16 @@ static void kid_input(void)
         kid_hint(KH_NOTES);
     } else
 #endif
+#if KID_XMAS
+    if (s != 0 && kid.mode == KM_FOLLOW && !kw.on) {             /* Christmas mode: the blink, right on, left off */
+        static const char *const ON = "BLINK ON", *const OFF = "BLINK OFF";
+        any = 1u;
+        kid.f_blink = s > 0;
+        kid.f_note_ms = fm1_ms;
+        kid.f_msg = kid.f_blink ? ON : OFF;
+        kid.f_msg_ms = fm1_ms | 1u;
+    } else
+#endif
     if (s != 0) {
         any = 1u;
         uint32_t n = (uint32_t)clamp(kid.night + s, 0, 8);
@@ -3088,7 +3122,7 @@ static void kid_leds(void)
     for (k = 0; k < KX_COUNT; k++)
         led_put(nl, panel.btn[KID_FX_BTN[k]], (kid.fx >> k) & 1u);
 #if KID_XMAS
-    led_put(nl, panel.btn[B_ARP], kid.mode == KM_FOLLOW ? kid.f_blink && !kw.on : kid.arp && !kw.on);
+    led_put(nl, panel.btn[B_ARP], kid.mode == KM_FOLLOW ? kid.f_chords && !kw.on : kid.arp && !kw.on);
     led_put(nl, panel.btn[B_REC], kid.mode == KM_FOLLOW && kid.f_perf && !kw.on);   /* (REC: lit during the show) */
 #else
     led_put(nl, panel.btn[B_ARP], kid.arp && !kw.on);
@@ -4900,6 +4934,13 @@ static uint32_t xm_setup(void)                             /* the screen's words
     } else {
         kid.f_perf_ms = 0;
     }
+    if (kid.f_msg_ms && fm1_ms - kid.f_msg_ms < 2000u && kid.f_msg) {   /* ARP or KNOB 2 just now: what it did, 2 s */
+        for (at = 0, w = kid.f_msg; *w && at < 20u; )
+            xm.level2_s[at++] = *w++;
+        xm.level2_s[at] = 0;
+    } else {
+        kid.f_msg_ms = 0;
+    }
     if (kid.f_acc_ms && fm1_ms - kid.f_acc_ms < 2000u) {    /* SEQ just pressed: the band on or off, 2 s */
         static const char *const OFF = "BAND OFF";
         for (at = 0, w = kid.f_accomp ? KID_BAND[(kid.f_accomp - 1u) % 6u].word : OFF; *w && at < 20u; )
@@ -4999,7 +5040,7 @@ static uint32_t xm_setup(void)                             /* the screen's words
     return song * 2654435761u ^ (uint32_t)kid.f_pos * 40503u ^ (uint32_t)kid.f_level << 28 ^ (kid.f_done_ms ? 0x5A5Au : 0u)
            ^ xm.held * 31u ^ (uint32_t)kid.f_blink << 27 ^ (kid.f_tempo_ms ? kid_follow_bpm() * 977u + 1u : 0u)
            ^ (uint32_t)kid.f_sheet << 26 ^ (uint32_t)kid.f_preview << 25 ^ (uint32_t)kid.f_accomp << 24
-           ^ (kid.f_acc_ms ? 0x2000u + kid.f_accomp : 0u) ^ (uint32_t)kid.f_perf << 23 ^ (kid.f_perf_ms ? 0x4000u : 0u)
+           ^ (kid.f_acc_ms ? 0x2000u + kid.f_accomp : 0u) ^ (kid.f_msg_ms ? 0x8000u + (uint32_t)(uintptr_t)kid.f_msg : 0u) ^ (uint32_t)kid.f_perf << 23 ^ (kid.f_perf_ms ? 0x4000u : 0u)
            ^ (kid.f_perf && (int32_t)(fm1_ms - kid.f_t0) < 0 ? (kid.f_t0 - fm1_ms) * 1000u / kid_us16() / kid_beat16() * 7919u + 1u
                                                              : 0u);
 }

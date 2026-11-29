@@ -189,17 +189,27 @@ check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
   check("..letting go then: no extra step", pos() === p0 + 1);
   ex.web_enc(EN.SELECT, 1); render(300); ex.web_enc(EN.SELECT, -1); render(300);
 }
-{                                                                          // the blink (ARP): on, off
-  const arp = () => { ex.web_buttons(1 << 8); render(60); ex.web_buttons(0); render(100); };
+{                                                                          // the blink (KNOB 2): on, off
+  const knob2 = (d) => { ex.web_enc(4, d); render(100); };
   const k = sk(song(), pos()), litNow = () => (ex.web_lit_keys() >> k) & 1;
   const seen = (ms) => { const s = new Set(); for (let t = 0; t < ms; t += 40) { render(40); s.add(litNow()); } return s; };
   check("the blink off: the next key lit all the time", seen(1500).size === 1 && litNow() === 1);
-  arp();
+  knob2(1);
   const on = seen(3000);
   shot("blink");
-  check("ARP: the next key blinks (lit, then dark, then lit)", on.has(0) && on.has(1));
+  check("KNOB 2 right: the next key blinks (lit, then dark, then lit)", on.has(0) && on.has(1));
+  knob2(-1);
+  check("KNOB 2 left: lit all the time once more", seen(1500).size === 1 && litNow() === 1);
+}
+{                                                                          // ARP: every key its chord, in the song's key
+  const arp = () => { ex.web_buttons(1 << 8); render(60); ex.web_buttons(0); render(100); };
+  const voicesOf = (k) => { ex.web_keys(1 << k); render(120); const v = ex.web_voices(0); ex.web_keys(0); render(600); return v; };
+  const one = voicesOf(4);
   arp();
-  check("ARP again: lit all the time once more", seen(1500).size === 1 && litNow() === 1);
+  const three = voicesOf(4), lit = ((ex.web_lit_buttons() >> 8) & 1) === 1;
+  arp();
+  check(`ARP: a key plays its chord (${one} voice -> ${three}), ARP lit; again: one note`, one === 1 && three >= 3 && lit &&
+        voicesOf(4) === 1);
 }
 {                                                                          // a MIDI keyboard (USB, TRS)
   const s0 = song(), want = sk(s0, pos()) + 53, other = want >= 60 ? want - 24 : want + 24;
