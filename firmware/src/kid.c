@@ -490,6 +490,7 @@ static struct {
     uint8_t f_blink;                    /* Christmas mode (KNOB 2): the next key blinks as long as its note is held */
     uint8_t f_chords;                   /* .. ARP: every key plays its chord in the song's key (one-finger chords) */
     uint8_t f_loop;                     /* .. FX: practise on and on: at the song's end no cheer, straight from the top */
+    uint8_t f_inst;                     /* .. PRESETS: the instrument (XM_INST) */
     const char *f_msg;                  /* .. a word the level line shows a while (ARP, KNOB 2) */
     uint32_t f_msg_ms;
     uint32_t f_note_ms;                 /* .. since when the note is the next one (the blink's start) */
@@ -691,6 +692,7 @@ static void kid_sub(int ok)
 
 #if KID_XMAS
 static uint32_t kid_song_tonic(uint32_t song_i);  /* (the song's key, 0 = C: after its table) */
+static uint32_t kid_inst_level(void);             /* (the instrument's level: after its table) */
 #endif
 
 static void kid_knobs(void)                       /* the knobs' state into the friend's track (track 1) */
@@ -719,8 +721,9 @@ static void kid_knobs(void)                       /* the knobs' state into the f
         t->p[P_CHRD] = kid.f_chords ? CH_DIA3 : CH_OFF;          /* key (chord.c: the scale's triad on it) */
         t->p[P_ROOT] = kid.f_chords ? (int16_t)kid_song_tonic(kid.f_song) : 0;
         t->p[P_VOICE] = kid.f_chords ? V_POLY : t->p[P_VOICE];
-        if (kid.f_chords)
-            t->p[P_LEVEL] = (int16_t)clamp(KID_SOUND[kid.fr % KID_N].level - 5, 0, 127);
+        t->p[P_LEVEL] = (int16_t)clamp((int32_t)kid_inst_level() - (kid.f_chords ? 5 : 0), 0, 127);   /* (the
+                                                  * instrument's; chords 2.5 dB down, as 3 FRIENDS) */
+        t->p[P_LD_PIT] = (int16_t)clamp(KID_WIG * 5, -64, 63);
     }
 #endif
     t->p[P_AMODE] = kid.arp ? 3 : 0;              /* UPDN */
@@ -792,6 +795,88 @@ static void kid_sound(void)
     kid.voice0 = (uint8_t)t->p[P_VOICE];
     kid_knobs();
 }
+
+#if KID_XMAS
+/* ---------------------------------------------------------------- Christmas mode's instruments (PRESETS) */
+/* about twenty that sound like Christmas (CHRISTMAS.md), each a preset of Felucca's engines at the level Rainbow mode's
+ * friends were evened out at by ear (a friend with the same preset), with a symbol at the screen's left: instruments
+ * that share one have colours of their own. 12 x 12, bit 11 the left column */
+enum { XI_KEYS, XI_PIPES, XI_VIOLIN, XI_HARP, XI_FACE, XI_FLUTE, XI_HORN, XI_BELL, XI_BARS, XI_FLAKE, XI_COUNT };
+static const uint16_t XM_ICON[XI_COUNT][12] = {
+    {0xFFF, 0xC93, 0xC93, 0xC93, 0xC93, 0xC93, 0xC93, 0xEDB, 0xEDB, 0xEDB, 0xEDB, 0xFFF},   /* keys */
+    {0x030, 0x030, 0x1B0, 0x1B6, 0xDB6, 0xDB6, 0xDB6, 0xDB6, 0xDB6, 0xDB6, 0xFFE, 0xFFE},   /* organ pipes */
+    {0x020, 0x020, 0x020, 0x070, 0x0F8, 0x070, 0x0F8, 0x1FC, 0x1FC, 0x1FC, 0x0F8, 0x070},   /* a violin */
+    {0x800, 0xC00, 0xA00, 0x900, 0x880, 0x840, 0x820, 0x810, 0x808, 0x804, 0x802, 0xFFF},   /* a harp */
+    {0x0F0, 0x1F8, 0x3FC, 0x36C, 0x3FC, 0x3FC, 0x39C, 0x30C, 0x39C, 0x1F8, 0x0F0, 0x000},   /* a singing face */
+    {0x000, 0x000, 0x000, 0x000, 0x300, 0xFFF, 0xDB7, 0xFFF, 0x000, 0x000, 0x000, 0x000},   /* a flute */
+    {0x000, 0x000, 0x000, 0x001, 0x003, 0x387, 0xFFF, 0x007, 0x003, 0x001, 0x000, 0x000},   /* a trumpet */
+    {0x060, 0x0F0, 0x1F8, 0x1F8, 0x3FC, 0x3FC, 0x3FC, 0x7FE, 0xFFF, 0xFFF, 0x060, 0x060},   /* a bell */
+    {0xFFF, 0x000, 0xFFC, 0x000, 0xFF0, 0x000, 0xFC0, 0x000, 0xF00, 0x000, 0xC00, 0x000},   /* bars to strike */
+    {0x040, 0x150, 0x0E0, 0x444, 0x248, 0xFFE, 0x248, 0x444, 0x0E0, 0x150, 0x040, 0x000},   /* a snowflake */
+};
+typedef struct {
+    uint8_t eng;
+    const char *preset, *name;          /* (name: a word to translate, never a preset's own name) */
+    uint8_t level, icon;
+    uint16_t col;
+} xm_inst_t;
+static const xm_inst_t XM_INST[] = {
+    {4, "PIANO", "GRAND PIANO", 96, XI_KEYS, RGB(244, 244, 238)},
+    {12, "TINE EP", "E PIANO", 97, XI_KEYS, RGB(120, 180, 255)},
+    {7, "FULL ORGAN", "PIPE ORGAN", 98, XI_PIPES, RGB(244, 200, 84)},
+    {7, "GOSPEL", "GOSPEL ORGAN", 98, XI_PIPES, RGB(230, 96, 84)},
+    {0, "STRINGS", "VIOLINS", 93, XI_VIOLIN, RGB(214, 140, 72)},
+    {0, "PWM STR", "SOFT STRINGS", 94, XI_VIOLIN, RGB(240, 150, 190)},
+    {9, "HARP", "GOLDEN HARP", 121, XI_HARP, RGB(250, 210, 90)},
+    {5, "CHOIR AAH", "CHOIR", 84, XI_FACE, RGB(240, 240, 255)},
+    {6, "CHIP CHOIR", "KIDS CHOIR", 96, XI_FACE, RGB(250, 236, 120)},
+    {4, "FLUTE", "SILVER FLUTE", 95, XI_FLUTE, RGB(200, 210, 232)},
+    {7, "SOFT FLUTE", "WOOD FLUTE", 104, XI_FLUTE, RGB(130, 204, 120)},
+    {2, "BRASS", "TRUMPET", 86, XI_HORN, RGB(250, 200, 60)},
+    {0, "BRASS", "HORNS", 100, XI_HORN, RGB(240, 140, 50)},
+    {12, "BELL", "BELLS", 107, XI_BELL, RGB(244, 200, 84)},
+    {6, "RING BELL", "CHURCH BELL", 104, XI_BELL, RGB(200, 210, 232)},
+    {9, "BELL TREE", "GLOCKENSPIEL", 105, XI_BELL, RGB(110, 170, 250)},
+    {9, "MARIMBA", "WOOD BARS", 127, XI_BARS, RGB(196, 124, 72)},
+    {9, "KALIMBA", "THUMB PIANO", 122, XI_BARS, RGB(110, 200, 150)},
+    {8, "SHIMMER", "GLITTER", 108, XI_FLAKE, RGB(120, 220, 240)},
+    {8, "CLOUD PAD", "WINTER CLOUD", 100, XI_FLAKE, RGB(230, 240, 255)},
+};
+#define XM_NINST ((uint32_t)(sizeof XM_INST / sizeof XM_INST[0]))
+
+static uint32_t kid_inst_level(void) { return XM_INST[kid.f_inst % XM_NINST].level; }
+
+static void kid_inst_to(track_t *t)                             /* the instrument's sound onto a track */
+{
+    const xm_inst_t *in = &XM_INST[kid.f_inst % XM_NINST];
+    const engine_t *e = ENGINES[in->eng % NENGINES];
+    uint32_t i, p = 0;
+    for (i = 0; i < e->npresets; i++)
+        if (str_eq(e->presets[preset_orig(e, i)].name, in->preset)) {
+            p = i;
+            break;
+        }
+    if (t->eng_req != in->eng)
+        set_engine_of(t, in->eng);
+    apply_preset_to(t, p);
+    t->p[P_LEVEL] = in->level;
+    t->p[P_GLIDE] = 0;
+    t->p[P_GLMODE] = 1;
+    t->p[P_LD_PIT] = 0;
+}
+
+static void kid_inst_load(void)                                      /* the instrument: the child's (track 1) */
+{
+    track_t *t = &trk[0];
+    kid_inst_to(t);
+    if (t->p[P_REV] < 24)                                       /* (a little room, as kid_sound gives the friends) */
+        t->p[P_REV] = 24;
+    kid.rev0 = (uint8_t)t->p[P_REV];
+    kid.dly0 = (uint8_t)t->p[P_DLY];
+    kid.voice0 = (uint8_t)t->p[P_VOICE];
+    kid_knobs();
+}
+#endif
 
 /* the beat: its drums into track 4 (DRUM), its bass line into track 2 (ANALOG SQR BASS), its tempo */
 static void kid_beat_load(void)
@@ -1009,6 +1094,7 @@ static void kid_enter(void)
     kid_key_apply();
 #if KID_XMAS
     kid_mode_set(KM_FOLLOW);                      /* Christmas mode: the songs at once, no hello */
+    kid_inst_load();                                   /* (its instrument, not a friend) */
     kid.full = 1;
 #else
     kid.hello_ms = fm1_ms | 1u;
@@ -1913,14 +1999,14 @@ static void kid_band_chord(uint32_t c)                          /* the band's ch
 {
     uint32_t want = 0, k, r = c >> 4;
     uint8_t pcs[4];
-    if (kid.f_accomp == 6u && c != XQ_NONE && kid.f_band_fr != kid.fr) {   /* (its own sound, and PRESETS turned: the */
-        kid_band_chord(XQ_NONE);                                            /* new one, from this chord on) */
-        kid_sound_to(&trk[2], kid.fr);
+    if (kid.f_accomp == 6u && c != XQ_NONE && kid.f_band_fr != kid.f_inst) {   /* (its own sound, and PRESETS turned: */
+        kid_band_chord(XQ_NONE);                                                /* the new one, from this chord on) */
+        kid_inst_to(&trk[2]);
         trk[2].p[P_VOICE] = V_POLY;
         trk[2].p[P_CHRD] = CH_OFF;
         trk[2].p[P_AMODE] = 0;
         trk[2].p[P_LEVEL] = (int16_t)clamp(trk[0].p[P_LEVEL] - 10, 0, 127);
-        kid.f_band_fr = kid.fr;
+        kid.f_band_fr = kid.f_inst;
     }
     if (c != XQ_NONE)
         for (k = xs_tones(c, pcs); k--; )
@@ -1962,9 +2048,9 @@ static void kid_band_set(uint32_t n)                            /* SEQ: the band
         for (i = 0; KID_BAND[n - 1u].eng != 0xFFu && i < e->npresets; i++)
             if (str_eq(e->presets[preset_orig(e, i)].name, KID_BAND[n - 1u].preset))
                 p = i;
-        if (KID_BAND[n - 1u].eng == 0xFFu) {                    /* its own: the friend's sound */
-            kid_sound_to(c, kid.fr);
-            kid.f_band_fr = kid.fr;
+        if (KID_BAND[n - 1u].eng == 0xFFu) {                    /* its own: the instrument the child plays */
+            kid_inst_to(c);
+            kid.f_band_fr = kid.f_inst;
         } else {
             if (c->eng_req != KID_BAND[n - 1u].eng)
                 set_engine_of(c, KID_BAND[n - 1u].eng);
@@ -2926,9 +3012,19 @@ static void kid_input(void)
             kw.note[c][0] = kw.note[c][1] = 0;
             kw_changed();
         } else {
-            kid_friend(kid.fr + 1u + rng() % (KID_N - 1u));
-            kid.party_ms = fm1_ms | 1u;
-            kid_cheer(0);
+#if KID_XMAS
+            if (kid.mode == KM_FOLLOW) {                  /* Christmas mode: a surprise instrument */
+                kid.f_inst = (uint8_t)((kid.f_inst + 1u + rng() % (XM_NINST - 1u)) % XM_NINST);
+                kid_inst_load();
+                kid.f_msg = XM_INST[kid.f_inst].name;
+                kid.f_msg_ms = fm1_ms | 1u;
+            } else
+#endif
+            {
+                kid_friend(kid.fr + 1u + rng() % (KID_N - 1u));
+                kid.party_ms = fm1_ms | 1u;
+                kid_cheer(0);
+            }
         }
     }
     if (kw.on) {
@@ -3002,6 +3098,14 @@ static void kid_input(void)
     if ((s = KID_PRESET_TURN()) != 0 && kid.vol_open) {   /* HOME held 1 s: the grown-ups' LOOK-ALIKES */
         any = 1u;
         kid_look_set(s < 0);
+#if KID_XMAS
+    } else if (s != 0 && kid.mode == KM_FOLLOW && !kw.on) {   /* Christmas mode: the next instrument (or the one before) */
+        any = 1u;
+        kid.f_inst = (uint8_t)((kid.f_inst + (s > 0 ? 1u : XM_NINST - 1u)) % XM_NINST);
+        kid_inst_load();
+        kid.f_msg = XM_INST[kid.f_inst].name;
+        kid.f_msg_ms = fm1_ms | 1u;
+#endif
     } else if (s != 0) {
         any = 1u;
         if (kw.on) {                              /* WRITE: the friend to write with */
@@ -4848,17 +4952,15 @@ static uint16_t xm_sheet_px(int32_t x, int32_t y)          /* the sheet's band (
     return 0;
 }
 
-/* the instrument's symbol at the left, 12 x 12 at scale 3 (for now one for all: a bell; the instruments come in
- * CHRISTMAS.md's milestone 4) */
-static const uint16_t XM_BELL[12] = {0x060, 0x0F0, 0x1F8, 0x1F8, 0x3FC, 0x3FC, 0x3FC, 0x7FE, 0xFFF, 0xFFF, 0x060, 0x060};
 
 static uint16_t xm_px(int32_t x, int32_t y)
 {
     uint32_t i;
     if (!xm.title.s)
         return XM_BG;                                      /* (before the first xm_setup) */
-    if (x >= 14 && x < 50 && y >= 74 && y < 110 && ((XM_BELL[(y - 74) / 3] >> (11 - (x - 14) / 3)) & 1u))
-        return XM_GOLD;
+    if (x >= 14 && x < 50 && y >= 74 && y < 110 &&           /* the instrument's symbol, 12 x 12 at scale 3 */
+        ((XM_ICON[XM_INST[kid.f_inst % XM_NINST].icon][(y - 74) / 3] >> (11 - (x - 14) / 3)) & 1u))
+        return XM_INST[kid.f_inst % XM_NINST].col;
     if (kid_ink_at(&xm.croot, x, y))                       /* the chord, under the instrument */
         return KID_WHITE;
     if (kid_ink_at(&xm.cword, x, y))
@@ -4960,7 +5062,7 @@ static uint32_t xm_setup(void)                             /* the screen's words
             xm.level2_s[at] = LISTEN[at];
         xm.level2_s[at] = 0;
     }
-    if (kid.f_perf && kid.f_perf_ms && fm1_ms - kid.f_perf_ms < 2500u) {   /* REC: the show, 2.5 s */
+    if (kid.f_perf && kid.f_perf_ms && (int32_t)(fm1_ms - kid.f_perf_ms) < 2500) {   /* REC: the show, 2.5 s */
         static const char *const SHOW = "SHOW TIME";
         for (at = 0, w = SHOW; *w && at < 20u; )
             xm.level2_s[at++] = *w++;
@@ -4968,14 +5070,14 @@ static uint32_t xm_setup(void)                             /* the screen's words
     } else {
         kid.f_perf_ms = 0;
     }
-    if (kid.f_msg_ms && fm1_ms - kid.f_msg_ms < 2000u && kid.f_msg) {   /* ARP or KNOB 2 just now: what it did, 2 s */
+    if (kid.f_msg_ms && (int32_t)(fm1_ms - kid.f_msg_ms) < 2000 && kid.f_msg) {   /* ARP or KNOB 2 just now: what it did, 2 s */
         for (at = 0, w = kid.f_msg; *w && at < 20u; )
             xm.level2_s[at++] = *w++;
         xm.level2_s[at] = 0;
     } else {
         kid.f_msg_ms = 0;
     }
-    if (kid.f_acc_ms && fm1_ms - kid.f_acc_ms < 2000u) {    /* SEQ just pressed: the band on or off, 2 s */
+    if (kid.f_acc_ms && (int32_t)(fm1_ms - kid.f_acc_ms) < 2000) {    /* SEQ just pressed: the band on or off, 2 s */
         static const char *const OFF = "BAND OFF";
         for (at = 0, w = kid.f_accomp ? KID_BAND[(kid.f_accomp - 1u) % 6u].word : OFF; *w && at < 20u; )
             xm.level2_s[at++] = *w++;
@@ -4983,7 +5085,7 @@ static uint32_t xm_setup(void)                             /* the screen's words
     } else {
         kid.f_acc_ms = 0;
     }
-    if (kid.f_tempo_ms && fm1_ms - kid.f_tempo_ms < 2000u) {   /* KNOB 1 just turned: the tempo, 2 s */
+    if (kid.f_tempo_ms && (int32_t)(fm1_ms - kid.f_tempo_ms) < 2000) {   /* KNOB 1 just turned: the tempo, 2 s */
         static const char *const BPM = " BPM";
         uint32_t b = kid_follow_bpm(), d = 100u;
         at = 0;
@@ -5082,6 +5184,7 @@ static uint32_t xm_setup(void)                             /* the screen's words
     return song * 2654435761u ^ (uint32_t)kid.f_pos * 40503u ^ (uint32_t)kid.f_level << 28 ^ (kid.f_done_ms ? 0x5A5Au : 0u)
            ^ xm.held * 31u ^ (uint32_t)kid.f_blink << 27 ^ (kid.f_tempo_ms ? kid_follow_bpm() * 977u + 1u : 0u)
            ^ (uint32_t)kid.f_sheet << 26 ^ (uint32_t)kid.f_preview << 25 ^ (uint32_t)kid.f_accomp << 24
+           ^ (uint32_t)kid.f_inst * 2246822519u
            ^ (kid.f_acc_ms ? 0x2000u + kid.f_accomp : 0u) ^ (kid.f_msg_ms ? 0x8000u + (uint32_t)(uintptr_t)kid.f_msg : 0u) ^ (uint32_t)kid.f_perf << 23 ^ (kid.f_perf_ms ? 0x4000u : 0u)
            ^ (kid.f_perf && (int32_t)(fm1_ms - kid.f_t0) < 0 ? (kid.f_t0 - fm1_ms) * 1000u / kid_us16() / kid_beat16() * 7919u + 1u
                                                              : 0u);

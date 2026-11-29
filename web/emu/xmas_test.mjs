@@ -8,7 +8,7 @@
 import fs from "fs";
 
 const wasmPath = process.argv[2] || "build/emu/felucca.wasm", outDir = process.argv[3];
-const EN = { SELECT: 0, ALGO: 1 };
+const EN = { SELECT: 0, ALGO: 1, PRESETS: 2 };
 let fails = 0;
 const check = (what, ok) => { console.log(`xmas: ${what.padEnd(76)} ${ok ? "ok" : "FAIL"}`); if (!ok) fails++; };
 
@@ -63,6 +63,27 @@ check("ALGORITHM right: LEVEL 4, no further", level() === 3);
 for (let i = 0; i < 5; i++) { ex.web_enc(EN.ALGO, -1); render(200); }
 check("ALGORITHM left: LEVEL 1, no further", level() === 0 && ex.web_kid_mode() === 5);
 check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
+{                                                                          // PRESETS: about twenty instruments
+  const peakOf = (k) => { ex.web_keys(1 << k); let p = 0; for (let i = 0; i < 40; i++) { ex.web_render(128);
+    const l = new Float32Array(mem.buffer, ex.web_out_l(), 128); for (let j = 0; j < 128; j++) p = Math.max(p, Math.abs(l[j])); }
+    ex.web_keys(0); render(700); return p; };
+  const icon = () => { const c = []; for (let y = 74; y < 110; y += 3) for (let x = 14; x < 50; x += 3) c.push(px(x, y)); return c.join(","); };   // (its shape and colour)
+  const seen = new Set(), icons = new Set(), quiet = [];
+  let n = 0;
+  do {
+    const p = peakOf(7);
+    if (p < 0.02) quiet.push(`${ex.web_kid_inst()}:${p.toFixed(3)}`);
+    seen.add(ex.web_kid_inst()); icons.add(icon());
+    if (n === 6) shot("instrument");
+    ex.web_enc(EN.PRESETS, 1); render(300); n++;
+  } while (ex.web_kid_inst() !== 0 && n < 40);
+  check(`PRESETS: ${seen.size} instruments round and back to the first, each its own symbol or colour (${icons.size})`,
+        seen.size >= 18 && icons.size === seen.size);
+  check(`..each one sounds (too quiet: ${quiet.join(" ") || "none"})`, quiet.length === 0);
+  ex.web_enc(EN.PRESETS, -1); render(300);
+  check("PRESETS left: the one before (the last)", ex.web_kid_inst() === seen.size - 1);
+  ex.web_enc(EN.PRESETS, 1); render(300);
+}
 {                                                                          // FX: practise on and on, no cheer
   const fx = () => { ex.web_buttons(1 << 0); render(60); ex.web_buttons(0); render(100); };
   while (song() !== 0) { ex.web_enc(EN.SELECT, 1); render(300); }
@@ -277,13 +298,15 @@ for (let s = 0; s < nsongs; s++) {
 {                                                                          // PLAY at LEVEL 3: the tune and its chord sound
   ex.web_enc(EN.ALGO, 1); render(200); ex.web_enc(EN.ALGO, 1); render(200);
   while (song() !== 0) { ex.web_enc(EN.SELECT, 1); render(300); }
+  while (ex.web_kid_inst() !== 4) { ex.web_enc(EN.PRESETS, 1); render(200); }   // (the strings: they hold, a piano fades)
   ex.web_buttons(1 << 10); render(60); ex.web_buttons(0);
   let most = 0;
   for (let t = 0; t < 3000; t += 50) { render(50); most = Math.max(most, ex.web_voices(0)); }
-  ex.web_buttons(1 << 10); render(60); ex.web_buttons(0); render(800);
+  ex.web_buttons(1 << 10); render(60); ex.web_buttons(0); render(3000);   // (the strings fade out)
   check(`PLAY at LEVEL 3: the chord sounds with the tune (${most} voices at once)`, most >= 3);
   check("..and stopped: every note let go", ex.web_voices(0) === 0);
   ex.web_enc(EN.ALGO, -1); render(200); ex.web_enc(EN.ALGO, -1); render(200);
+  while (ex.web_kid_inst() !== 0) { ex.web_enc(EN.PRESETS, 1); render(200); }
 }
 // LEVEL 2 .. 4 (ALGORITHM): every song to its end with each step's keys held together; LEVEL 2: two keys, LEVEL 4: a
 // chord (three keys or more), LEVEL 3: the tune with its chord at the start
