@@ -1,11 +1,9 @@
-# Christmas mode: Briefing für die Umsetzung
+# Christmas mode: Plan und Stand
 
 Arbeits-Repo: https://github.com/feststelltaste/felucca-rainbow-christmas (bereits geforkt, hier wird entwickelt).
 Fork-Kette: `hugelton/Felucca` → `joshbartlettband-web/felucca-rainbow` (Rainbow mode) → dieses Repo.
 Zielgerät: M-VAVE FM-1.
 Ziel: Weihnachtslieder lernen und mitspielen. Die Lieder stehen im Mittelpunkt, nicht die Tiere.
-
-Im Repo liegt bereits eine `CLAUDE.md`; dort auf dieses Briefing verweisen, statt Inhalte zu doppeln.
 
 ## Ausgangslage im Code
 
@@ -141,8 +139,8 @@ Bildschirm zuerst.
 2. **Stufen 2 bis 4** – fertig, dazu Tempo, Vorhören, Notenblatt und Blinken (siehe „Bedienung“).
 3. **Begleitung:** SEQ schaltet sie ein; bei jedem richtigen Ton spielt sie den Akkord (sechs Klänge) und ein Bass den
    Grundton, gehalten bis zum nächsten Akkord – fertig für MELODIE und MELODIE + BASS. AUFTRITT auf REC: das Lied
-   läuft mit Begleitung im Takt, in Schleife – fertig. Offen: was die Begleitung bei
-   MELODIE + AKKORD und AKKORDE macht. Zurückgestellt (vom Nutzer anders gewünscht): ein Play-Along im Takt mit
+   läuft mit Begleitung im Takt, in Schleife – fertig. Bei AKKORDE spielt die Begleitung die Melodie – fertig. Offen:
+   was die Begleitung bei MELODIE + AKKORD macht. Zurückgestellt (anders gelöst, mit REC): ein Play-Along im Takt mit
    Schlagwerk, wartend oder fortlaufend, mit Trefferquote.
 4. **Instrumente** – fertig: 20 auf PRESETS (Engine, Preset, Lautstärke wie beim Freund mit demselben Preset):
    Klavier (SAMPLE PIANO), E-Piano (FM6 TINE EP), Orgel (WHEEL FULL ORGAN), Gospel-Orgel (WHEEL GOSPEL), Streicher
@@ -164,7 +162,7 @@ Bildschirm zuerst.
      ohne die Chip-Korrektur speichert es nichts mehr und nimmt keine Updates mehr an. Joshs früher angepinnter Stand
      `2539ec9` und jede ältere Felucca- oder Rainbow-Version sind deshalb tabu. M-VAVEs Original-Firmware kennt den
      Chip.
-   - 29.11.2026: der deutsche Weihnachtsmodus (`2a235c1`, Paket `77919049…`) ist auf das FM-1 v2 des Nutzers
+   - 29.11.2026: der deutsche Weihnachtsmodus (`2a235c1`, Paket `77919049…`) ist auf ein FM-1 von 2026
      aufgespielt und läuft. Noch offen: der Rückweg zur Original-Firmware auf diesem Gerät.
 
 Sprache: Deutsch (`--lang de`) und Englisch (der Build ohne `--lang`), jede als eigene Datei. Der englische Build
