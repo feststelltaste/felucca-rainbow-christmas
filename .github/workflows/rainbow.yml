@@ -433,7 +433,10 @@ jobs:
           files="fw/public/felucca-$rel.fwsc landing/Manual-Christmas-Mode.pdf landing/de/Anleitung-Weihnachtsmodus.pdf"
           for l in $LANGS; do files="$files $(ls fw/public-$l/felucca-$l-*.fwsc)"; done
           ls -l $files
-          gh release create "$tag" $files --repo "${{ github.repository }}" --verify-tag --notes-from-tag \
+          git fetch --force --depth=1 origin "+refs/tags/$tag:refs/tags/$tag"   # (checkout leaves the tag without its note)
+          git tag -l --format='%(contents)' "$tag" > notes.md
+          cat notes.md
+          gh release create "$tag" $files --repo "${{ github.repository }}" --verify-tag --notes-file notes.md \
             --title "Christmas mode $(echo "$tag" | cut -d- -f2-4) ($(echo "$tag" | cut -d- -f5))"
 
       - name: The site again, from main (its installers now serve this release)
