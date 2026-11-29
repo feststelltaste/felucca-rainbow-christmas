@@ -165,6 +165,17 @@ for (let s = 0; s < nsongs; s++) {
   check(`song ${s}: ${n} notes, each key lit in turn, a cheer at the end`, song() === s && lit && cheer);
   render(3500);
 }
+{                                                                          // SEQ at LEVEL 3: the tune and its chord sound
+  ex.web_enc(EN.ALGO, 1); render(200); ex.web_enc(EN.ALGO, 1); render(200);
+  while (song() !== 0) { ex.web_enc(EN.SELECT, 1); render(300); }
+  ex.web_buttons(1 << 9); render(60); ex.web_buttons(0);
+  let most = 0;
+  for (let t = 0; t < 3000; t += 50) { render(50); most = Math.max(most, ex.web_voices(0)); }
+  ex.web_buttons(1 << 9); render(60); ex.web_buttons(0); render(800);
+  check(`SEQ at LEVEL 3: the chord sounds with the tune (${most} voices at once)`, most >= 3);
+  check("..and stopped: every note let go", ex.web_voices(0) === 0);
+  ex.web_enc(EN.ALGO, -1); render(200); ex.web_enc(EN.ALGO, -1); render(200);
+}
 // LEVEL 2 .. 4 (ALGORITHM): every song to its end with each step's keys held together; LEVEL 2: two keys, LEVEL 4: a
 // chord (three keys or more), LEVEL 3: the tune with its chord at the start
 const keysOf = (m) => { let n = 0; for (let k = 0; k < 27; k++) n += (m >>> k) & 1; return n; };

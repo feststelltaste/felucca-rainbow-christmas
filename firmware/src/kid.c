@@ -495,6 +495,7 @@ static struct {
     uint32_t f_prev_ms, f_prev_on;      /* .. when its step is due (0: at once; each the last one's start plus its
                                          * length, so no frame's lateness adds up), the keys sounding */
     uint8_t f_prev_go;                  /* .. its step has started */
+    uint32_t f_prev_chord;              /* .. the chord's keys (or LEVEL 2's root), held until the chord changes */
     uint32_t f_tempo_ms;                /* .. when KNOB 1 last turned (the screen shows the BPM a while) */
     uint8_t m_seq[8], m_len, m_pos, m_i, m_state, m_on, m_wrong, m_stars;   /* COPY ME: the pattern, its length, the child's place,
                                                                              * the friend's place, the state, a note sounding, wrong
@@ -1905,9 +1906,9 @@ static void kid_preview_stop(void)                             /* SEQ's listenin
 {
     uint32_t k;
     for (k = 0; k < 27u; k++)
-        if ((kid.f_prev_on >> k) & 1u)
+        if (((kid.f_prev_on | kid.f_prev_chord) >> k) & 1u)
             kid_sing(k, 0);
-    kid.f_prev_on = kid.f_prev_ms = 0;
+    kid.f_prev_on = kid.f_prev_ms = kid.f_prev_chord = 0;
     kid.f_prev_go = 0;
     if (kid.f_preview) {
         kid.f_preview = 0;
@@ -2247,8 +2248,9 @@ static void kid_game(int32_t lo)
             kid.f_note_ms = now;
         }
 #if KID_XMAS
-        if (kid.f_preview) {                                      /* SEQ: each step's keys for its length (a tenth less:
-                                                                   * the same note twice is heard twice), then the next */
+        if (kid.f_preview) {                                      /* SEQ: each step's tune note for its length (a tenth
+                                                                   * less: the same note twice is heard twice), its chord
+                                                                   * (LEVEL 2: root) held until it changes; then the next */
             xs_step_t st;
             uint32_t ms = kid_follow_len_ms(kid.f_pos), k;
             if (!kid.f_prev_ms)
@@ -2260,10 +2262,17 @@ static void kid_game(int32_t lo)
                     kid_preview_stop();
                     return;
                 }
-                for (k = 0; k < 27u; k++)
-                    if ((st.need >> k) & 1u)
-                        kid_sing(k, 1);
-                kid.f_prev_on = st.need;
+                {
+                    uint32_t mel = st.note ? 1u << (st.note - 53u) : 0u, chord = st.lit & ~mel, was = kid.f_prev_chord;
+                    for (k = 0; k < 27u; k++) {
+                        if (((was & ~chord) >> k) & 1u)
+                            kid_sing(k, 0);                           /* (the last chord's own notes off) */
+                        if ((((chord & ~was) | (mel & ~chord)) >> k) & 1u)
+                            kid_sing(k, 1);                           /* (the new chord's, and the tune's note) */
+                    }
+                    kid.f_prev_chord = chord;
+                    kid.f_prev_on = mel & ~chord;
+                }
                 kid.f_prev_go = 1;
             }
             if (kid.f_prev_on && now - kid.f_prev_ms >= ms * 9u / 10u) {
@@ -2496,7 +2505,7 @@ static void kid_input(void)
                 } else {
                     kid.f_preview = 1;
                     kid.f_pos = 0;
-                    kid.f_prev_ms = kid.f_prev_on = 0;
+                    kid.f_prev_ms = kid.f_prev_on = kid.f_prev_chord = 0;
                     kid.f_prev_go = 0;
                     kid.f_done_ms = kid.f_hold_ms = 0;
                 }
