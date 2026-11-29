@@ -490,6 +490,7 @@ static struct {
     uint32_t f_note_ms;                 /* .. since when the note is the next one (the blink's start) */
     uint32_t f_hold_ms;                 /* Christmas mode: since when the right key is held (its bar runs down), 0 not */
     uint8_t f_tempo;                    /* .. KNOB 1: the speed, in % of the song's own tempo (25 .. 150; 0 read as 100) */
+    uint8_t f_sheet;                    /* .. SCL (SEL on the FM-1): the notes as on a sheet of music, not as letters */
     uint32_t f_tempo_ms;                /* .. when KNOB 1 last turned (the screen shows the BPM a while) */
     uint8_t m_seq[8], m_len, m_pos, m_i, m_state, m_on, m_wrong, m_stars;   /* COPY ME: the pattern, its length, the child's place,
                                                                              * the friend's place, the state, a note sounding, wrong
@@ -1710,6 +1711,7 @@ static const char *kid_song_name(uint32_t song_i) { return XS_SONGS[song_i % XS_
  *   LEVEL 4  the chords alone, a step a chord: its root low (F3 .. E4) and the chord close from F4 */
 typedef struct {
     uint8_t note, chord, len;           /* the tune's note (0: none, LEVEL 4), the chord (XQ_NONE: none), sixteenths */
+    uint16_t at;                        /* where it starts, in sixteenths from the song's start */
     uint32_t need, lit;                 /* the keys to press together, the keys to light (bit k: MIDI 53 + k) */
 } xs_step_t;
 
@@ -1768,6 +1770,7 @@ static int kid_step(uint32_t song_i, uint32_t i, xs_step_t *st)   /* step i at t
             nt = xs_tones(c, pcs);
             end = j + 1u < x->n_chords ? xs_at(x, j + 1u) : xs_end(x);
             st->note = 0;
+            st->at = (uint16_t)xs_at(x, j);
             st->chord = (uint8_t)c;
             st->len = (uint8_t)(end - xs_at(x, j) > 255u ? 255u : end - xs_at(x, j));
             st->need = 1u << ((pcs[0] + 7u) % 12u);         /* (the root from F3: MIDI 53 + (pc - 5) mod 12) */
@@ -1783,6 +1786,7 @@ static int kid_step(uint32_t song_i, uint32_t i, xs_step_t *st)   /* step i at t
         if (!x->notes[2u * j] || n++ != i)
             continue;
         st->note = x->notes[2u * j];
+        st->at = (uint16_t)t;
         st->len = x->notes[2u * j + 1u];
         st->need = st->lit = 1u << (st->note - 53u);
         st->chord = (uint8_t)(c = xs_chord_at(x, t, &cs, &ce));
@@ -2363,6 +2367,12 @@ static void kid_input(void)
         if (!((pressed >> id) & 1u))
             continue;
         b = panel_btn_of(id);
+#if KID_XMAS
+        if (b == B_SCL && kid.mode == KM_FOLLOW && !kw.on) {   /* Christmas mode: letters or the sheet of music */
+            kid.f_sheet ^= 1u;
+            continue;
+        }
+#endif
         for (k = 0; k < KX_COUNT; k++)            /* the top row: a tap turns its effect on (another's off), */
             if (b == KID_FX_BTN[k]) {             /* a second tap off: little hands need not hold */
                 kid.fxk = (uint8_t)k;
@@ -4285,8 +4295,12 @@ static uint32_t kid_name_sig(uint32_t now)
 #define XM_BG    RGB(14, 22, 46)
 #define XM_GOLD  RGB(244, 200, 84)
 #define XM_DIM   RGB(150, 164, 200)
-#define XM_SYM_Y 102                                       /* the notes' symbols: 12 x 16 at scale 2 */
-#define XM_LEN_Y 136                                       /* the length bars: 8 px high */
+#define XM_LEN_Y 108                                       /* the length bars (letters): 12 px high */
+#define XM_LEN_H 12
+#define XM_E4_Y  110                                       /* the sheet: E4 on the bottom line, 3 px a step, lines 6 apart */
+#define XM_SH_X  54                                        /* .. its left end (the clef, then the notes from XM_SH_N0) */
+#define XM_SH_N0 92
+#define XM_SH_N  12                                        /* .. notes on it at most */
 #define XM_BAR_Y 146                                       /* the song's progress: 200 x 2 px */
 #define XM_KB_Y  150                                       /* the keys: 16 white ones of 15 px, the black ones 9 x 48 */
 #define XM_KB_H  84
@@ -4300,6 +4314,9 @@ static struct {
     uint16_t col[3], total;
     uint32_t lit;                                          /* the keys to play next */
     uint8_t lit_on;                                        /* .. lit now (the blink) */
+    uint8_t sn, slen[XM_SH_N], sbar[XM_SH_N];              /* the sheet: its steps, their lengths, a bar line before */
+    int16_t sx[XM_SH_N];                                   /* .. their x */
+    uint32_t sneed[XM_SH_N];                               /* .. their keys (a chord: its notes stacked) */
     int16_t left;                                          /* the held note's bar: px still to run (-1: not held) */
     uint32_t held, sig;
 } xm;
@@ -4314,21 +4331,73 @@ static int32_t xm_key_at(int32_t x, int32_t y)             /* the key under (x, 
     return x / 15 < 16 ? XM_WHITE[x / 15] : -1;
 }
 
-/* a note of len sixteenths as it is written, in a 12 x 16 box: its head (open from a half up), its stem (none on a
- * whole), its flags (an eighth one, a sixteenth two), its dot (a dotted length); 1 on the ink */
-static int xm_sym_at(uint32_t len, int32_t x, int32_t y)
+/* the sheet: where key k (MIDI 53 + k) sits, as a step from C0 (lines and spaces), and is it a sharp */
+static const uint8_t XM_DIA[12] = {0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6};
+static int32_t xm_dia(uint32_t k) { uint32_t m = 53u + k; return (int32_t)((m / 12u - 1u) * 7u + XM_DIA[m % 12u]); }
+static int32_t xm_dia_y(int32_t dia) { return XM_E4_Y - (dia - 30) * 3; }   /* (E4: step 30) */
+
+/* a pixel of the sheet's step i: its heads (open from a half up), its stem (none on a whole; up under B4, else down),
+ * flags (an eighth one, a sixteenth two), a dot (a dotted length), sharps, ledger lines; 0 none, 1 ink, 2 its colour */
+static int xm_sheet_at(uint32_t i, int32_t x, int32_t y)
 {
-    uint32_t base = len >= 16u ? 16u : len >= 8u ? 8u : len >= 4u ? 4u : len >= 2u ? 2u : 1u;
-    int32_t dx = x - 4, dy = y - 12, e = dx * dx * 9 + dy * dy * 16;   /* (the head: an ellipse 4 x 3 round (4, 12)) */
-    if (x < 0 || x >= 12 || y < 0 || y >= 16)
+    uint32_t len = xm.slen[i], base = len >= 16u ? 16u : len >= 8u ? 8u : len >= 4u ? 4u : len >= 2u ? 2u : 1u, k;
+    int32_t cx = xm.sx[i], lo = 99, hi = -99, up, sx, s0, s1, d;
+    if (x < cx - 13 || x > cx + 10)
         return 0;
-    if (e <= 144 && (base < 8u || e >= 60))
-        return 1;                                          /* (open: a ring) */
-    if (base < 16u && x == 8 && y <= 12)
-        return 1;                                          /* the stem, up from the head's right */
-    if (base <= 2u && x >= 9 && x <= 11 && (y == x - 8 || (base == 1u && y == x - 4)))
-        return 1;                                          /* the flags */
-    return len != base && len * 2u == base * 3u && x >= 10 && y >= 12 && y <= 13;   /* the dot */
+    for (k = 0; k < 27u; k++)
+        if ((xm.sneed[i] >> k) & 1u) {
+            int32_t dia = xm_dia(k), cy = xm_dia_y(dia), dx = x - cx, dy = y - cy, e = dx * dx * 25 + dy * dy * 49;
+            lo = dia < lo ? dia : lo;
+            hi = dia > hi ? dia : hi;
+            if (e <= 330 && (base < 8u || e >= 150))
+                return 2;
+            if (len != base && len * 2u == base * 3u && x >= cx + 6 && x <= cx + 7 && y >= cy - ((dia & 1) ? 1 : 2) &&
+                y <= cy - ((dia & 1) ? 0 : 1))
+                return 1;                                  /* the dot (in a space) */
+            if (((0x54Au >> ((53u + k) % 12u)) & 1u) && kid_char_ink('#', cx - 12, cy - 3, 1, x, y))   /* (C# D# F# G# A#) */
+                return 1;                                  /* a sharp */
+        }
+    if (lo > hi)
+        return 0;
+    for (d = 28; d >= lo; d -= 2)                          /* ledger lines under the staff (C4 A3 F3) */
+        if (y == xm_dia_y(d) && x >= cx - 5 && x <= cx + 5)
+            return 1;
+    if (base >= 16u)
+        return 0;
+    up = lo + hi < 2 * 34;                                 /* (the middle line: B4) */
+    sx = up ? cx + 3 : cx - 3;
+    s0 = up ? xm_dia_y(hi) - 17 : xm_dia_y(hi) + 1;
+    s1 = up ? xm_dia_y(lo) - 1 : xm_dia_y(lo) + 17;
+    if (x == sx && y >= s0 && y <= s1)
+        return 1;
+    if (base <= 2u)                                        /* the flags, from the stem's end */
+        for (d = 0; d < (base == 1u ? 2 : 1); d++) {
+            int32_t fy = up ? s0 + 4 * d : s1 - 4 * d, fx = x - sx;
+            if (fx >= 1 && fx <= 4 && (up ? y == fy + fx : y == fy - fx))
+                return 1;
+        }
+    return 0;
+}
+
+static uint16_t xm_sheet_px(int32_t x, int32_t y)          /* the sheet's band (y 70 .. 135): 0 none of it */
+{
+    uint32_t i;
+    int32_t d = y - (xm_dia_y(38) - 9);                    /* (the clef: from 9 px over the top line) */
+    if (x >= XM_SH_X + 2 && x < XM_SH_X + 2 + KID_CLEF_W && d >= 0 && d < KID_CLEF_H &&
+        ((KID_CLEF[d] >> (15 - (x - XM_SH_X - 2))) & 1u))
+        return KID_WHITE;
+    for (i = 0; i < xm.sn; i++) {
+        int r = xm_sheet_at(i, x, y);
+        if (r)
+            return r == 2 && !i ? xm.col[0] : i ? RGB(200, 208, 228) : KID_WHITE;
+        if (xm.sbar[i] && x == xm.sx[i] - 14 && y >= xm_dia_y(38) && y <= xm_dia_y(30))
+            return RGB(150, 164, 200);                     /* a bar line */
+    }
+    if (x >= XM_SH_X && x < 236 && y >= xm_dia_y(38) && y <= xm_dia_y(30) && (y - xm_dia_y(38)) % 6 == 0)
+        return RGB(110, 126, 170);                         /* the five lines */
+    if (x == XM_SH_N0 - 12 && y > xm_dia_y(38) - 3 && y < xm_dia_y(30) + 3 && xm.sn)
+        return RGB(70, 84, 120);                           /* (the note to play: its place, a faint line before it) */
+    return 0;
 }
 
 /* the instrument's symbol at the left, 12 x 12 at scale 3 (for now one for all: a bell; the instruments come in
@@ -4362,6 +4431,11 @@ static uint16_t xm_px(int32_t x, int32_t y)
         return KID_WHITE;
     if (kid_ink_at(&xm.level, x, y))
         return XM_GOLD;
+    if (kid.f_sheet && xm.sn) {                            /* SCL: the sheet (y 70 .. 135), no letters */
+        uint16_t c = y >= 70 && y < 136 ? xm_sheet_px(x, y) : 0u;
+        if (c)
+            return c;
+    } else {
     for (i = 0; i < 3u; i++)
         if (kid_ink_at(&xm.note[i], x, y))
             return i ? kid_mix(xm.col[i], XM_BG, 60u) : xm.col[i];
@@ -4369,15 +4443,14 @@ static uint16_t xm_px(int32_t x, int32_t y)
         int32_t step = i ? 3 : 4, w = (int32_t)xm.len[i] * step, x0;   /* (a sixteenth: 4 px, a whole 64; then 3, 28 at most) */
         w = i && w > 28 ? 28 : w > 64 ? 64 : w;
         x0 = XM_CX[i] - w / 2;
-        if (x >= XM_CX[i] - 12 && y >= XM_SYM_Y && xm_sym_at(xm.len[i], (x - XM_CX[i] + 12) / 2, (y - XM_SYM_Y) / 2))
-            return i ? XM_DIM : KID_WHITE;
-        if (y >= XM_LEN_Y && y < XM_LEN_Y + 8 && x >= x0 && x < x0 + w) {
+        if (y >= XM_LEN_Y && y < XM_LEN_Y + XM_LEN_H && x >= x0 && x < x0 + w) {
             if ((x - x0) % (4 * step) == 4 * step - 1 && x - x0 < w - 1)
                 return XM_BG;                              /* (a gap at each beat) */
             if (!i && xm.left >= 0 && x - x0 >= xm.left)   /* held: run down from the right, its outline stays */
-                return y == XM_LEN_Y || y == XM_LEN_Y + 7 || x == x0 + w - 1 ? kid_mix(xm.col[0], XM_BG, 90u) : XM_BG;
+                return y == XM_LEN_Y || y == XM_LEN_Y + XM_LEN_H - 1 || x == x0 + w - 1 ? kid_mix(xm.col[0], XM_BG, 90u) : XM_BG;
             return i ? kid_mix(xm.col[i], XM_BG, 60u) : xm.col[i];
         }
+    }
     }
     if (y == 30 && x >= 40 && x < 200)
         return RGB(60, 80, 130);
@@ -4449,6 +4522,21 @@ static uint32_t xm_setup(void)                             /* the screen's words
             xm.n = (uint8_t)(i + 1u);
         }
     }
+    xm.sn = 0;
+    if (kid.f_sheet && !kid.f_done_ms) {                   /* the sheet: the note to play, then as many as fit, spaced */
+        const xs_song_t *x = &XS_SONGS[song % XS_NSONGS];  /* by their lengths, a bar line where a bar starts */
+        int32_t px = XM_SH_N0, prev = -1;
+        for (i = 0; i < XM_SH_N && px < 230 && kid_step(song, kid.f_pos + i, &st); i++) {
+            int32_t bar = ((int32_t)st.at - x->pickup + x->bar) / x->bar;
+            xm.sx[i] = (int16_t)px;
+            xm.slen[i] = st.len;
+            xm.sneed[i] = st.need;
+            xm.sbar[i] = (uint8_t)(i && bar > prev);
+            px += st.len * 3u > 16u ? (int32_t)st.len * 3 : 16;
+            prev = bar;
+            xm.sn = (uint8_t)(i + 1u);
+        }
+    }
     xm.held = fm1_in.notes & 0x7FFFFFFu;
     for (i = 0; i < 128u; i++)                             /* a MIDI keyboard's held notes, moved onto the 27 keys */
         if ((midi_in_held[i >> 5] >> (i & 31u)) & 1u) {
@@ -4466,7 +4554,8 @@ static uint32_t xm_setup(void)                             /* the screen's words
         xm.left = (int16_t)(ms && gone < ms ? w - w * gone / ms : 0u);
     }
     return song * 2654435761u ^ (uint32_t)kid.f_pos * 40503u ^ (uint32_t)kid.f_level << 28 ^ (kid.f_done_ms ? 0x5A5Au : 0u)
-           ^ xm.held * 31u ^ (uint32_t)kid.f_blink << 27 ^ (kid.f_tempo_ms ? kid_follow_bpm() * 977u + 1u : 0u);
+           ^ xm.held * 31u ^ (uint32_t)kid.f_blink << 27 ^ (kid.f_tempo_ms ? kid_follow_bpm() * 977u + 1u : 0u)
+           ^ (uint32_t)kid.f_sheet << 26;
 }
 #endif
 
@@ -4612,8 +4701,8 @@ static void kid_draw(void)
                 kid_paint(0, XM_KB_Y, 240, XM_KB_Y + XM_KB_H);
                 kid_paint(216, 9, 232, 25);
             }
-            if (xm.left != left_was)                              /* the held note's bar, running down */
-                kid_paint(XM_CX[0] - 33, XM_LEN_Y, XM_CX[0] + 33, XM_LEN_Y + 8);
+            if (xm.left != left_was && !kid.f_sheet)              /* the held note's bar, running down */
+                kid_paint(XM_CX[0] - 33, XM_LEN_Y, XM_CX[0] + 33, XM_LEN_Y + XM_LEN_H);
         }
         lit_was = xm.lit_on;
         left_was = xm.left;

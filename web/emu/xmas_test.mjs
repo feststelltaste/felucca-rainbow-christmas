@@ -63,6 +63,19 @@ check("ALGORITHM right: LEVEL 4, no further", level() === 3);
 for (let i = 0; i < 5; i++) { ex.web_enc(EN.ALGO, -1); render(200); }
 check("ALGORITHM left: LEVEL 1, no further", level() === 0 && ex.web_kid_mode() === 5);
 check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
+{                                                                          // SCL: the sheet of music, and back
+  const scl = () => { ex.web_buttons(1 << 1); render(60); ex.web_buttons(0); render(300); };
+  const lines = () => { let n = 0; for (let y = 70; y < 136; y++) n += px(200, y) === rgb(110, 126, 170); return n; };
+  check("letters: no staff lines", lines() === 0);
+  scl();
+  shot("sheet");
+  check(`SCL: the sheet, five lines (${lines()})`, lines() === 5);
+  let clear = true;                                                      // (over the lines: the night and its snow only)
+  for (let y = 54; y < 70; y++) for (let x = 60; x < 200; x++) if (px(x, y) !== BG && px(x, y) !== rgb(200, 210, 236)) clear = false;
+  check("..and no big letter over it", clear);
+  scl();
+  check("SCL again: the letters, no lines", lines() === 0);
+}
 {                                                                          // KNOB 1: the speed; the held bar runs slower
   const k = sk(song(), pos()), p0 = pos();
   const holdTime = () => { ex.web_keys(1 << k); let t = 0; for (; t < 8000 && pos() === p0; t += 20) render(20); ex.web_keys(0); render(200);
@@ -77,7 +90,7 @@ check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
 }
 {                                                                          // held: the bar runs down, then the next note
   const k = sk(song(), pos()), p0 = pos();
-  const barRight = () => { let n = 0; for (let x = 86; x < 154; x++) n += px(x, 139) !== BG; return n; };   // (its coloured px)
+  const barRight = () => { let n = 0; for (let x = 86; x < 154; x++) n += px(x, 114) !== BG; return n; };   // (its coloured px)
   ex.web_keys(1 << k); render(80);
   const full = barRight();
   check("the right key held: still on that note while its bar runs", pos() === p0);
