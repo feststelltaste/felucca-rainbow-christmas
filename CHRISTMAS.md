@@ -83,6 +83,8 @@ chords: C | C | G7 | C | ...           # ein Symbol je Takt, "C G7" = Wechsel im
 Rainbow hat 95 Freunde plus einen geheimen, jeder mit eigenem Klang (Presets auf Feluccas 13 Engines).
 Vorgehen: alle Presets im Emulator durchhören, die etwa 20 passendsten übernehmen, Lücken neu einstellen.
 Die Tierbilder entfallen; jedes Instrument bekommt einen Namen und ein kleines Symbol.
+Das Symbol steht links im Display. Teilen sich mehrere Instrumente ein Symbol (etwa mehrere Glocken), haben sie
+mindestens verschiedene Farben.
 
 Wunschliste nach Gruppen (Engine als Anhaltspunkt):
 
