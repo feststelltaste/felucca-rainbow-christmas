@@ -63,6 +63,26 @@ check("ALGORITHM right: LEVEL 4, no further", level() === 3);
 for (let i = 0; i < 5; i++) { ex.web_enc(EN.ALGO, -1); render(200); }
 check("ALGORITHM left: LEVEL 1, no further", level() === 0 && ex.web_kid_mode() === 5);
 check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
+{                                                                          // a rest: its time runs, then the next note
+  let s1 = -1, i1 = -1;
+  for (let s = 0; s < nsongs && s1 < 0; s++)
+    for (let i = 0; ex.web_kid_step(s, i + 1); i++) if (ex.web_kid_step_ms(s, i) > ex.web_kid_note_ms(s, i) + 150) { s1 = s; i1 = i; break; }
+  while (song() !== s1) { ex.web_enc(EN.SELECT, 1); render(300); }
+  for (let i = 0; i <= i1; i++) {
+    const k = sk(s1, i);
+    for (let w = 0; w < 4000 && !((ex.web_lit_keys() >> k) & 1); w += 20) render(20);
+    ex.web_keys(1 << k); render(i === i1 ? 60 : 100); ex.web_keys(0); render(i === i1 ? 20 : 120);
+  }
+  render(60);
+  shot("rest");
+  const dark = (ex.web_lit_keys() & 0x7FFFFFF) === 0 && pos() === i1;
+  let t = 0;
+  for (; t < 4000 && pos() === i1; t += 20) render(20);
+  check(`a rest (song ${s1}, after note ${i1}): no key lit while it runs (${t} ms), then the next`, dark && t > 100 &&
+        pos() === i1 + 1);
+  ex.web_enc(EN.SELECT, 1); render(300);
+  while (song() !== 0) { ex.web_enc(EN.SELECT, 1); render(300); }
+}
 {                                                                          // REC: the show, round and round
   const rec = () => { ex.web_buttons(1 << 11); render(60); ex.web_buttons(0); render(60); };
   while (song() !== 0) { ex.web_enc(EN.SELECT, 1); render(300); }
@@ -227,7 +247,7 @@ for (let s = 0; s < nsongs; s++) {
   let lit = true, n = 0;
   for (; sk(s, n) !== 99; n++) {
     const k = sk(s, n);
-    if (n && sk(s, n - 1) === k) render(200);                          // (the same key again: dark a moment first)
+    for (let w = 0; w < 4000 && !((ex.web_lit_keys() >> k) & 1); w += 20) render(20);   // (a rest, or the same key: wait)
     if (!((ex.web_lit_keys() >> k) & 1) || px(keyX(k), keyY(k)) === BG) lit = false;
     press(k);
   }
@@ -263,6 +283,7 @@ for (let lv = 1; lv < 4; lv++) {
     let n = 0, ok = true;
     for (; ex.web_kid_step(s, n); n++) {
       const m = ex.web_kid_step(s, n) & 0x7FFFFFF;
+      for (let w = 0; w < 4000 && (ex.web_lit_keys() & m) === 0; w += 20) render(20);   // (a rest: its key lights after it)
       if (pos() !== n) ok = false;
       ex.web_keys(m); render(140); ex.web_keys(0); render(160);
     }

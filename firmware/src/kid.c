@@ -493,6 +493,7 @@ static struct {
     uint32_t f_msg_ms;
     uint32_t f_note_ms;                 /* .. since when the note is the next one (the blink's start) */
     uint32_t f_hold_ms;                 /* Christmas mode: since when the right key is held (its bar runs down), 0 not */
+    uint32_t f_rest_ms;                 /* .. since when the rest after the note runs (its bar on; the next note after it) */
     uint8_t f_tempo;                    /* .. KNOB 1: the speed, in % of the song's own tempo (25 .. 150; 0 read as 100) */
     uint8_t f_sheet;                    /* .. SCL (SEL on the FM-1): the notes as on a sheet of music, not as letters */
     uint8_t f_preview;                  /* .. SEQ: the song plays itself once, to listen to first */
@@ -2087,6 +2088,8 @@ static void kid_perf_frame(uint32_t now)                        /* the show, eac
 
 static int kid_follow_lit_now(uint32_t now)
 {
+    if (kid.f_rest_ms)
+        return 0;                                               /* (the rest: no key yet) */
     {                                                           /* the same keys as the step before: dark a moment, so
                                                                  * the child sees to press them again */
         xs_step_t a, b;
@@ -2109,7 +2112,7 @@ static void kid_follow_next(uint32_t now)                      /* FOLLOW: on to 
 {
     kid.f_pos++;
     kid.f_note_ms = now;
-    kid.f_hold_ms = 0;
+    kid.f_hold_ms = kid.f_rest_ms = 0;
     if (!kid_follow_more()) {
 #if KID_XMAS
         if (kid.f_accomp)
@@ -2184,7 +2187,7 @@ static void kid_follow_song(int32_t d)                         /* FOLLOW: the ne
     kid.f_done_ms = 0;
     kid.st_n = 0;
     kid.f_note_ms = fm1_ms;
-    kid.f_hold_ms = 0;
+    kid.f_hold_ms = kid.f_rest_ms = 0;
     kid_hint(KH_SONG);
 }
 
@@ -2578,9 +2581,21 @@ static void kid_game(int32_t lo)
                                                                    * LEVEL 4 the chord), its bar ran out, or another key */
                 uint32_t keep = st.note ? (held >> (st.note % 12u)) & 1u : (need & ~held) == 0u;
                 if (!keep || any || now - kid.f_hold_ms >= kid_follow_len_ms(kid.f_pos)) {
-                    kid_follow_next(now);
+                    kid.f_hold_ms = 0;
+                    if (st.rest && kid.f_pos + 1u < kid_steps(kid.f_song))   /* a rest after it (not at the end):
+                                                                   * it runs first, then the next */
+                        kid.f_rest_ms = now | 1u;
+                    else
+                        kid_follow_next(now);
                     return;                                       /* (a key that ended it counts from the next frame) */
                 }
+            }
+            if (kid.f_rest_ms) {                                  /* the rest runs; keys wait until it is over */
+                if (now - kid.f_rest_ms >= kid_follow_step_ms(kid.f_pos) - kid_follow_len_ms(kid.f_pos)) {
+                    kid.f_rest_ms = 0;
+                    kid_follow_next(now);
+                }
+                return;
             }
             if (have && any && !kid.f_done_ms && !kid.f_hold_ms) {
                 if (kid.f_level == 0u)                            /* LEVEL 1: the key itself, or the note on MIDI */
@@ -2997,7 +3012,7 @@ static void kid_input(void)
 #endif
         kid.f_level = (uint8_t)clamp((int32_t)kid.f_level + (s > 0 ? 1 : -1), 0, 3);
         kid.f_pos = 0;                                            /* (the song again, at the new level) */
-        kid.f_done_ms = kid.f_hold_ms = 0;
+        kid.f_done_ms = kid.f_hold_ms = kid.f_rest_ms = 0;
         kid.f_note_ms = fm1_ms;
     } else if (s != 0 && !kw.on) {                /* how the keys play: a step a turn */
         any = 1u;
@@ -4876,14 +4891,17 @@ static uint16_t xm_px(int32_t x, int32_t y)
         int32_t step = i ? 3 : 4, w = (int32_t)xm.len[i] * step, x0, r;   /* (a sixteenth: 4 px, a whole 64; then 3, 28
                                                             * at most) */
         w = i && w > 28 ? 28 : w > 64 ? 64 : w;
-        r = i ? 0 : (int32_t)xm.rest0 * 4 > 64 - w ? 64 - w : (int32_t)xm.rest0 * 4;   /* (the rest after it: an outline) */
+        r = i ? 0 : (int32_t)xm.rest0 * 4 > 64 - w ? 64 - w : (int32_t)xm.rest0 * 4;   /* (the rest after it: an outline,
+                                                            * at its left: the bar runs right to left, the note first,
+                                                            * then the rest, then the next note is due) */
         x0 = XM_CX[i] - (w + r) / 2;
-        if (r && y >= XM_LEN_Y && y < XM_LEN_Y + XM_LEN_H && x >= x0 + w && x < x0 + w + r &&
-            (y == XM_LEN_Y + 3 || y == XM_LEN_Y + XM_LEN_H - 4 || x == x0 + w + r - 1))
-            return RGB(90, 102, 136);
-        if (y >= XM_LEN_Y && y < XM_LEN_Y + XM_LEN_H && x >= x0 && x < x0 + w) {
-            if (!i && xm.left >= 0 && x - x0 >= xm.left)   /* held: run down from the right, its outline stays */
-                return y == XM_LEN_Y || y == XM_LEN_Y + XM_LEN_H - 1 || x == x0 + w - 1 ? kid_mix(xm.col[0], XM_BG, 90u) : XM_BG;
+        if (r && y >= XM_LEN_Y && y < XM_LEN_Y + XM_LEN_H && x >= x0 && x < x0 + r)
+            return (xm.left < 0 || x - x0 < xm.left) && (y == XM_LEN_Y + 3 || y == XM_LEN_Y + XM_LEN_H - 4 || x == x0)
+                   ? RGB(130, 144, 180) : XM_BG;
+        if (y >= XM_LEN_Y && y < XM_LEN_Y + XM_LEN_H && x >= x0 + r && x < x0 + r + w) {
+            if (!i && xm.left >= 0 && x - x0 >= xm.left)   /* run down from the right, its outline stays */
+                return y == XM_LEN_Y || y == XM_LEN_Y + XM_LEN_H - 1 || x == x0 + r + w - 1 ? kid_mix(xm.col[0], XM_BG, 90u)
+                                                                                          : XM_BG;
             return i ? kid_mix(xm.col[i], XM_BG, 60u) : xm.col[i];
         }
     }
@@ -5030,12 +5048,20 @@ static uint32_t xm_setup(void)                             /* the screen's words
         xm_place(&xm.note[0], cnt, 6, XM_CX[0], 60);
         xm.col[0] = XM_GOLD;
         xm.n = 0;
-    } else if (kid.f_perf && xm.n && kid_step(song, kid.f_pos, &st)) {   /* REC: the bar runs with the song's time */
-        uint32_t now16 = (fm1_ms - kid.f_t0) * 1000u / kid_us16(), w = xm.len[0] * 4u > 64u ? 64u : xm.len[0] * 4u;
-        xm.left = (int16_t)(now16 <= st.at ? w : now16 >= (uint32_t)st.at + st.len ? 0u : w - w * (now16 - st.at) / st.len);
-    } else if ((kid.f_hold_ms || (kid.f_preview && kid.f_prev_ms)) && xm.n) {   /* held, or listening: the bar runs down */
-        uint32_t ms = kid_follow_len_ms(kid.f_pos), gone = fm1_ms - (kid.f_preview ? kid.f_prev_ms : kid.f_hold_ms), w = xm.len[0] * 4u > 64u ? 64u : xm.len[0] * 4u;
-        xm.left = (int16_t)(ms && gone < ms ? w - w * gone / ms : 0u);
+    } else if (xm.n && (kid.f_perf || kid.f_hold_ms || kid.f_rest_ms || (kid.f_preview && kid.f_prev_ms))) {
+        /* the bar runs down: from its right, the note, then the rest at its left (the show and listening by the song's
+         * time; held: the note by the hold, then the rest by its own time) */
+        uint32_t w = xm.len[0] * 4u > 64u ? 64u : xm.len[0] * 4u, r = xm.rest0 * 4u > 64u - w ? 64u - w : xm.rest0 * 4u;
+        uint32_t note = kid_follow_len_ms(kid.f_pos), rest = kid_follow_step_ms(kid.f_pos) - note, gone;
+        if (kid.f_perf && kid_step(song, kid.f_pos, &st))
+            gone = (int32_t)(fm1_ms - kid.f_t0) * 1000 / (int32_t)kid_us16() <= (int32_t)st.at ? 0u
+                 : ((fm1_ms - kid.f_t0) * 1000u / kid_us16() - st.at) * kid_us16() / 1000u;
+        else if (kid.f_rest_ms)
+            gone = note + (fm1_ms - kid.f_rest_ms);
+        else
+            gone = fm1_ms - (kid.f_preview ? kid.f_prev_ms : kid.f_hold_ms);
+        xm.left = (int16_t)(gone < note ? r + w - (note ? w * gone / note : w)
+                                        : gone - note < rest ? r - r * (gone - note) / rest : 0u);
     }
     return song * 2654435761u ^ (uint32_t)kid.f_pos * 40503u ^ (uint32_t)kid.f_level << 28 ^ (kid.f_done_ms ? 0x5A5Au : 0u)
            ^ xm.held * 31u ^ (uint32_t)kid.f_blink << 27 ^ (kid.f_tempo_ms ? kid_follow_bpm() * 977u + 1u : 0u)
@@ -5189,7 +5215,7 @@ static void kid_draw(void)
                 kid_paint(216, 129, 232, 145);
             }
             if (xm.left != left_was && !kid.f_sheet)              /* the held note's bar, running down */
-                kid_paint(XM_CX[0] - 33, XM_LEN_Y, XM_CX[0] + 33, XM_LEN_Y + XM_LEN_H);
+                kid_paint(XM_CX[0] - 33, XM_LEN_Y, XM_CX[0] + 33, XM_LEN_Y + XM_LEN_H);   /* (note and rest: 64 px) */
         }
         lit_was = xm.lit_on;
         left_was = xm.left;
