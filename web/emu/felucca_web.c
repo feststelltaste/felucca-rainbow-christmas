@@ -508,6 +508,13 @@ EXPORT void web_kid_win(void) { kid_win(0); }                                   
 EXPORT uint32_t web_kid_hat(void) { return KID_HAT; }
 EXPORT uint32_t web_kid_txt(uint32_t i) { return kf.txt && i < str_len(kf.txt) ? (uint32_t)(uint8_t)kf.txt[i] : 0u; }   /* (kid_test.mjs: the band's word) */
 EXPORT uint32_t web_kid_song_key(uint32_t song, uint32_t i) { return kid_song_key(song, i); }   /* (kid_test.mjs: FOLLOW's songs, in any language) */
+#if KID_XMAS
+EXPORT uint32_t web_kid_step(uint32_t song, uint32_t i)   /* (xmas_test.mjs: the keys of step i at the level set, 0 past */
+{                                                         /*  the song's end) */
+    xs_step_t st;
+    return kid_step(song, i, &st) ? (st.need ? st.need : 1u << 31) : 0u;
+}
+#endif
 EXPORT uint32_t web_kid_mode(void) { return kid.mode; }                             /* (xmas_test.mjs: FOLLOW at power-up) */
 EXPORT uint32_t web_kid_song(void) { return kid.f_song | (uint32_t)kid.f_level << 8 | (uint32_t)kid.f_pos << 16; }   /* (xmas_test.mjs:
                                                                                      * the song, the level, the note) */

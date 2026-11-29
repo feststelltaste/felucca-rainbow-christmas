@@ -63,6 +63,18 @@ check("ALGORITHM right: LEVEL 4, no further", level() === 3);
 for (let i = 0; i < 5; i++) { ex.web_enc(EN.ALGO, -1); render(200); }
 check("ALGORITHM left: LEVEL 1, no further", level() === 0 && ex.web_kid_mode() === 5);
 check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
+{                                                                          // KNOB 1: the speed; the held bar runs slower
+  const k = sk(song(), pos()), p0 = pos();
+  const holdTime = () => { ex.web_keys(1 << k); let t = 0; for (; t < 8000 && pos() === p0; t += 20) render(20); ex.web_keys(0); render(200);
+                           ex.web_enc(EN.SELECT, 1); render(300); ex.web_enc(EN.SELECT, -1); render(300); return t; };
+  const t100 = holdTime();
+  for (let i = 0; i < 10; i++) { ex.web_enc(3, -1); render(60); }                // (KNOB 1: EN 3) 10 detents: 50 %
+  shot("tempo");
+  const t50 = holdTime();
+  check(`KNOB 1 left 10 detents: half the speed, a held note twice as long (${t100} -> ${t50} ms)`,
+        t50 > t100 * 1.8 && t50 < t100 * 2.2);
+  for (let i = 0; i < 10; i++) { ex.web_enc(3, 1); render(60); }
+}
 {                                                                          // held: the bar runs down, then the next note
   const k = sk(song(), pos()), p0 = pos();
   const barRight = () => { let n = 0; for (let x = 86; x < 154; x++) n += px(x, 139) !== BG; return n; };   // (its coloured px)
@@ -115,6 +127,30 @@ for (let s = 0; s < nsongs; s++) {
   if (s === 0) shot("done");
   check(`song ${s}: ${n} notes, each key lit in turn, a cheer at the end`, song() === s && lit && cheer);
   render(3500);
+}
+// LEVEL 2 .. 4 (ALGORITHM): every song to its end with each step's keys held together; LEVEL 2: two keys, LEVEL 4: a
+// chord (three keys or more), LEVEL 3: the tune with its chord at the start
+const keysOf = (m) => { let n = 0; for (let k = 0; k < 27; k++) n += (m >>> k) & 1; return n; };
+for (let lv = 1; lv < 4; lv++) {
+  ex.web_enc(EN.ALGO, 1); render(300);
+  for (let s = 0; s < nsongs; s++) {
+    if (song() !== s) { ex.web_enc(EN.SELECT, 1); render(300); }
+    if (s === 0) {                                                       // (song 0: a chord from its first note)
+      if (lv === 1) check("LEVEL 2: two keys a step (the tune and its chord's root)", keysOf(ex.web_kid_step(0, 0)) === 2);
+      if (lv === 2) check("LEVEL 3: the first step, the tune with its chord (2 keys or more)", keysOf(ex.web_kid_step(0, 0)) >= 2);
+      if (lv === 3) { check("LEVEL 4: a chord a step (3 keys or more)", keysOf(ex.web_kid_step(0, 0)) >= 3); shot("level4_chord"); }
+    }
+    let n = 0, ok = true;
+    for (; ex.web_kid_step(s, n); n++) {
+      const m = ex.web_kid_step(s, n) & 0x7FFFFFF;
+      if (pos() !== n) ok = false;
+      ex.web_keys(m); render(140); ex.web_keys(0); render(160);
+    }
+    render(50);
+    check(`LEVEL ${lv + 1}, song ${s}: ${n} steps, each with its keys, a cheer at the end`, ok && ex.web_kid_cheer() !== 0);
+    render(3500);
+  }
+  ex.web_enc(EN.SELECT, 1); render(300);
 }
 if (fails) { console.log(`xmas: ${fails} FAILED`); process.exit(1); }
 console.log("xmas: all ok");

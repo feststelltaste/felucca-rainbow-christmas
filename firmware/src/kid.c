@@ -489,6 +489,8 @@ static struct {
     uint8_t f_blink;                    /* Christmas mode (ARP): the next key blinks as long as its note is held */
     uint32_t f_note_ms;                 /* .. since when the note is the next one (the blink's start) */
     uint32_t f_hold_ms;                 /* Christmas mode: since when the right key is held (its bar runs down), 0 not */
+    uint8_t f_tempo;                    /* .. KNOB 1: the speed, in % of the song's own tempo (25 .. 150; 0 read as 100) */
+    uint32_t f_tempo_ms;                /* .. when KNOB 1 last turned (the screen shows the BPM a while) */
     uint8_t m_seq[8], m_len, m_pos, m_i, m_state, m_on, m_wrong, m_stars;   /* COPY ME: the pattern, its length, the child's place,
                                                                              * the friend's place, the state, a note sounding, wrong
                                                                              * tries, rounds won */
@@ -1698,13 +1700,152 @@ static uint32_t kid_song_len(uint32_t song_i, uint32_t i)       /* how long note
 
 static const char *kid_song_name(uint32_t song_i) { return XS_SONGS[song_i % XS_NSONGS].title; }
 
+/* Christmas mode's levels (ALGORITHM): what each step of a song asks for, worked out from its notes and chords as it is
+ * played (no table in RAM). On the keys at OCT 0 (F3 .. G5):
+ *   LEVEL 1  the tune, a key a note
+ *   LEVEL 2  the tune, and with each note its chord's root, the nearest under it
+ *   LEVEL 3  the tune, and at each new chord the chord too: close, under the lowest note the tune plays over it (when
+ *            it does not fit: its root and third, then its root; with no room at all, the triad close from F3); it
+ *            stays lit while it lasts
+ *   LEVEL 4  the chords alone, a step a chord: its root low (F3 .. E4) and the chord close from F4 */
+typedef struct {
+    uint8_t note, chord, len;           /* the tune's note (0: none, LEVEL 4), the chord (XQ_NONE: none), sixteenths */
+    uint32_t need, lit;                 /* the keys to press together, the keys to light (bit k: MIDI 53 + k) */
+} xs_step_t;
+
+static uint32_t xs_at(const xs_song_t *x, uint32_t j) { return x->chords[3u * j] | (uint32_t)x->chords[3u * j + 1u] << 8; }
+
+static uint32_t xs_end(const xs_song_t *x)                  /* the song's length in sixteenths */
+{
+    uint32_t j, t = 0;
+    for (j = 0; j < x->n_notes; j++)
+        t += x->notes[2u * j + 1u];
+    return t;
+}
+
+static uint32_t xs_chord_at(const xs_song_t *x, uint32_t t, uint32_t *cs, uint32_t *ce)   /* the chord at t, from cs */
+{                                                                                          /* to ce */
+    uint32_t j, c = XQ_NONE;
+    *cs = 0;
+    *ce = xs_end(x);
+    for (j = 0; j < x->n_chords; j++) {
+        if (xs_at(x, j) > t) {
+            *ce = xs_at(x, j);
+            break;
+        }
+        c = x->chords[3u * j + 2u];
+        *cs = xs_at(x, j);
+    }
+    return c;
+}
+
+static uint32_t xs_tones(uint32_t chord, uint8_t *pcs)      /* a chord's pitch classes, the root first; how many (4 at */
+{                                                           /* most) */
+    uint32_t b, n = 0, bits = XQ_PCS[(chord & 15u) % XQ_COUNT];
+    for (b = 0; b < 12u && n < 4u; b++)
+        if ((bits >> b) & 1u)
+            pcs[n++] = (uint8_t)(((chord >> 4) + b) % 12u);
+    return n;
+}
+
+static uint32_t xs_below(uint32_t top, uint32_t pc)         /* the highest key under MIDI top with that pitch class, */
+{                                                           /* 0 none */
+    uint32_t m = top - 1u - ((top - 1u + 12u - pc) % 12u);
+    return top > 53u && m >= 53u ? m : 0u;
+}
+
+static int kid_step(uint32_t song_i, uint32_t i, xs_step_t *st)   /* step i at the level set; 0 past the song's end */
+{
+    const xs_song_t *x = &XS_SONGS[song_i % XS_NSONGS];
+    uint32_t j, t = 0, n = 0, cs, ce, k;
+    uint8_t pcs[4];
+    st->need = st->lit = 0;
+    if (kid.f_level >= 3u) {                                /* LEVEL 4: the chords */
+        for (j = 0; j < x->n_chords; j++) {
+            uint32_t c = x->chords[3u * j + 2u], nt, end;
+            if (c == XQ_NONE || n++ != i)
+                continue;
+            nt = xs_tones(c, pcs);
+            end = j + 1u < x->n_chords ? xs_at(x, j + 1u) : xs_end(x);
+            st->note = 0;
+            st->chord = (uint8_t)c;
+            st->len = (uint8_t)(end - xs_at(x, j) > 255u ? 255u : end - xs_at(x, j));
+            st->need = 1u << ((pcs[0] + 7u) % 12u);         /* (the root from F3: MIDI 53 + (pc - 5) mod 12) */
+            for (k = 0; k < nt; k++)
+                st->need |= 1u << (12u + (pcs[k] + 7u) % 12u);   /* (the chord from F4) */
+            st->lit = st->need;
+            return 1;
+        }
+        return 0;
+    }
+    for (j = 0; j < x->n_notes; t += x->notes[2u * j + 1u], j++) {
+        uint32_t c, nt, low = 255u, first = 1u, u, jj, m[3], v;
+        if (!x->notes[2u * j] || n++ != i)
+            continue;
+        st->note = x->notes[2u * j];
+        st->len = x->notes[2u * j + 1u];
+        st->need = st->lit = 1u << (st->note - 53u);
+        st->chord = (uint8_t)(c = xs_chord_at(x, t, &cs, &ce));
+        if (!kid.f_level || c == XQ_NONE)
+            return 1;
+        nt = xs_tones(c, pcs);
+        if (kid.f_level == 1u) {                            /* LEVEL 2: the root under the note */
+            if ((u = xs_below(st->note, pcs[0])) != 0u)
+                st->need = st->lit |= 1u << (u - 53u);
+            return 1;
+        }
+        for (jj = 0, u = 0; jj < x->n_notes; u += x->notes[2u * jj + 1u], jj++)   /* LEVEL 3: the tune's lowest note */
+            if (x->notes[2u * jj] && u >= cs && u < ce) {                       /* over the chord, and is this note */
+                low = x->notes[2u * jj] < low ? x->notes[2u * jj] : low;        /* its first */
+                if (u < t)
+                    first = 0;
+            }
+        for (v = nt < 3u ? nt : 3u; v; v--) {               /* the triad close under it; or root and third; or root */
+            for (k = 0; k < v && (m[k] = xs_below(low, pcs[k])) != 0u; k++)
+                ;
+            if (k == v)
+                break;
+        }
+        if (!v)                                             /* no room under it: the triad close from F3 (a note it */
+            for (v = nt < 3u ? nt : 3u, k = 0; k < v; k++)  /* shares with the tune is the same key) */
+                m[k] = 53u + (pcs[k] + 7u) % 12u;
+        for (k = 0; k < v; k++)
+            st->lit |= 1u << (m[k] - 53u);
+        if (first)
+            st->need = st->lit;
+        return 1;
+    }
+    return 0;
+}
+
+static uint32_t kid_steps(uint32_t song_i)                  /* how many steps the song has at the level set */
+{
+    static uint32_t was = 0xFFFFFFFFu, n;
+    xs_step_t st;
+    if (was != (song_i | (uint32_t)kid.f_level << 16)) {
+        was = song_i | (uint32_t)kid.f_level << 16;
+        for (n = 0; kid_step(song_i, n, &st); n++)
+            ;
+    }
+    return n;
+}
+
+static const char *const XQ_WORD[XQ_COUNT] = {"MAJOR", "MINOR", "SEVEN", "MAJ7", "MIN7", "DIM", "SUS", "SUS", "6", "MIN6"};
+
 /* the blink (ARP): the next key lit for the first three quarters of its note's length at the song's tempo, dark for the
  * rest, again and again, so it shows how long to hold it (a beat: a quarter, or a dotted quarter in 6/8, 9/8, 12/8) */
-static uint32_t kid_follow_len_ms(uint32_t i)                   /* note i's length in ms at the song's tempo */
+static uint32_t kid_follow_bpm(void)                            /* the tempo played: the song's own at KNOB 1's speed */
+{
+    uint32_t pct = kid.f_tempo ? kid.f_tempo : 100u;
+    return (XS_SONGS[kid.f_song % XS_NSONGS].bpm * pct + 50u) / 100u;
+}
+
+static uint32_t kid_follow_len_ms(uint32_t i)                   /* step i's length in ms at the tempo played */
 {
     const xs_song_t *x = &XS_SONGS[kid.f_song % XS_NSONGS];
-    uint32_t beat = x->den == 8u && x->num % 3u == 0u ? 6u : 16u / x->den;
-    return kid_song_len(kid.f_song, i) * 60000u / (x->bpm * (beat ? beat : 4u));
+    uint32_t beat = x->den == 8u && x->num % 3u == 0u ? 6u : 16u / x->den, bpm = kid_follow_bpm();
+    xs_step_t st;
+    return kid_step(kid.f_song, i, &st) ? st.len * 60000u / ((bpm ? bpm : 1u) * (beat ? beat : 4u)) : 0u;
 }
 
 static int kid_follow_lit_now(uint32_t now)
@@ -1718,16 +1859,27 @@ static int kid_follow_lit_now(uint32_t now)
 
 static void kid_win(uint32_t big);
 
+static int kid_follow_more(void);
+
 static void kid_follow_next(uint32_t now)                      /* FOLLOW: on to the next note; the whole song: a party */
 {
     kid.f_pos++;
     kid.f_note_ms = now;
     kid.f_hold_ms = 0;
-    if (!kid_song_note(kid.f_song, kid.f_pos)) {
+    if (!kid_follow_more()) {
         kid.f_done_ms = now | 1u;
         kid.party_ms = now | 1u;
         kid_win(1);
     }
+}
+
+static int kid_follow_more(void)                               /* is there a note (Christmas mode: a step) to play */
+{
+#if KID_XMAS
+    return kid.f_pos < kid_steps(kid.f_song);
+#else
+    return kid_song_note(kid.f_song, kid.f_pos) != 0u;
+#endif
 }
 
 static void kid_follow_hit(uint32_t now)                       /* FOLLOW: the right note. Christmas mode: held, its bar */
@@ -2069,31 +2221,43 @@ static void kid_game(int32_t lo)
             kid.f_note_ms = now;
         }
 #if KID_XMAS
-        if (kid.f_hold_ms) {                                      /* held: on when it is let go or its bar ran out, or */
-            uint32_t pc = kid_song_note(kid.f_song, kid.f_pos) % 12u, held = 0, k, any_new = lo >= 0;   /* another key */
+        {                                                         /* the step: its keys, from the FM-1 or a MIDI keyboard
+                                                                   * (USB, TRS; the same note in any octave counts) */
+            xs_step_t st;
+            uint32_t have = kid_step(kid.f_song, kid.f_pos, &st), k, held = 0, need = 0, any = lo >= 0, ok = 0;
             for (k = 0; k < 27u; k++)
-                held |= ((fm1_in.notes >> k) & 1u) && (53u + k) % 12u == pc;
+                if ((fm1_in.notes >> k) & 1u)
+                    held |= 1u << ((53u + k) % 12u);
             for (k = 0; k < 128u; k++) {
-                held |= ((midi_in_held[k >> 5] >> (k & 31u)) & 1u) && k % 12u == pc;
-                any_new |= (midi_in_down[k >> 5] >> (k & 31u)) & 1u;
+                if ((midi_in_held[k >> 5] >> (k & 31u)) & 1u)
+                    held |= 1u << (k % 12u);
+                if ((midi_in_down[k >> 5] >> (k & 31u)) & 1u)
+                    any = 1u, ok |= have && st.note && k % 12u == st.note % 12u;
             }
-            if (!held || any_new || now - kid.f_hold_ms >= kid_follow_len_ms(kid.f_pos))
-                kid_follow_next(now);
+            for (k = 0; k < 27u; k++)
+                if ((st.need >> k) & 1u)
+                    need |= 1u << ((53u + k) % 12u);
+            if (kid.f_hold_ms && have) {                          /* held: on when it is let go (the tune's note; in
+                                                                   * LEVEL 4 the chord), its bar ran out, or another key */
+                uint32_t keep = st.note ? (held >> (st.note % 12u)) & 1u : (need & ~held) == 0u;
+                if (!keep || any || now - kid.f_hold_ms >= kid_follow_len_ms(kid.f_pos)) {
+                    kid_follow_next(now);
+                    return;                                       /* (a key that ended it counts from the next frame) */
+                }
+            }
+            if (have && any && !kid.f_done_ms && !kid.f_hold_ms) {
+                if (kid.f_level == 0u)                            /* LEVEL 1: the key itself, or the note on MIDI */
+                    ok |= lo >= 0 && 53u + (uint32_t)lo == st.note;
+                else                                              /* LEVEL 2 .. 4: all its notes held together */
+                    ok = (need & ~held) == 0u;
+                if (ok)
+                    kid_follow_hit(now);
+            }
         }
-#endif
+#else
         if (lo >= 0 && !kid.f_done_ms && 53u + (uint32_t)lo == kid_song_note(kid.f_song, kid.f_pos))   /* (by MIDI
                                                                    * note: key lo at OCT 0 plays 53 + lo) */
             kid_follow_hit(now);
-#if KID_XMAS
-        {                                                         /* a MIDI keyboard's notes (USB, TRS): the same note in
-                                                                   * any octave counts (CHRISTMAS.md) */
-            uint32_t w, b;
-            for (w = 0; w < 4u; w++)
-                for (b = 0; b < 32u; b++)
-                    if (((midi_in_down[w] >> b) & 1u) && !kid.f_done_ms && !kid.f_hold_ms && kid_song_note(kid.f_song, kid.f_pos) &&
-                        (w * 32u + b) % 12u == kid_song_note(kid.f_song, kid.f_pos) % 12u)
-                        kid_follow_hit(now);
-        }
 #endif
     } else if (kid.mode == KM_CHORDS) {
         uint32_t held = fm1_in.notes & 0x7FFFFFFu, want, beat = kid.c_beat && song.playing;
@@ -2128,7 +2292,17 @@ static int32_t kid_lit_key(uint32_t now)                         /* the key to l
 {
     if (kid.mode == KM_FOLLOW && !kid.f_done_ms)
 #if KID_XMAS
-        return kid_follow_lit_now(now) ? (int32_t)kid_song_key(kid.f_song, kid.f_pos) : -1;
+    {
+        xs_step_t st;
+        int32_t k = 0;
+        if (!kid_follow_lit_now(now) || !kid_step(kid.f_song, kid.f_pos, &st))
+            return -1;
+        if (st.note)
+            return (int32_t)st.note - 53;
+        while (!((st.lit >> k) & 1u))
+            k++;
+        return k;                                                 /* (LEVEL 4: the chord's lowest key) */
+    }
 #else
         return (int32_t)kid_song_key(kid.f_song, kid.f_pos);
 #endif
@@ -2147,6 +2321,12 @@ static uint32_t kid_lit_mask(uint32_t now)                       /* the keys to 
             return (now / 150u) & 1u ? kid_lesson_chord(kid.c_lesson, (kid.c_pos + 1u) % KID_LESSON_LEN, 0, 0, 0) : 0u;
         return kid.c_ok ? 0u : kid_lesson_chord(kid.c_lesson, kid.c_pos, 0, 0, 0);
     }
+#if KID_XMAS
+    if (kid.mode == KM_FOLLOW && !kw.on) {                        /* the step's keys (the blink: dark between) */
+        xs_step_t st;
+        return !kid.f_done_ms && kid_follow_lit_now(now) && kid_step(kid.f_song, kid.f_pos, &st) ? st.lit : 0u;
+    }
+#endif
     k = kid_lit_key(now);
     return k >= 0 ? 1u << k : 0u;
 }
@@ -2433,6 +2613,9 @@ static void kid_input(void)
     } else if (s != 0 && !kw.on && KID_XMAS) {   /* Christmas mode: the level, a step a turn */
         any = 1u;
         kid.f_level = (uint8_t)clamp((int32_t)kid.f_level + (s > 0 ? 1 : -1), 0, 3);
+        kid.f_pos = 0;                                            /* (the song again, at the new level) */
+        kid.f_done_ms = kid.f_hold_ms = 0;
+        kid.f_note_ms = fm1_ms;
     } else if (s != 0 && !kw.on) {                /* how the keys play: a step a turn */
         any = 1u;
         kid_mode_set((uint32_t)clamp((int32_t)kid.mode + (s > 0 ? 1 : -1), 0, KM_COUNT - 1));
@@ -2458,6 +2641,14 @@ static void kid_input(void)
         kid_hint(KH_SPEED);
     }
     s = panel_enc(EN_K1);                                         /* (read once: a read takes the turn) */
+#if KID_XMAS
+    if (s != 0 && !kid.vol_open && kid.mode == KM_FOLLOW && !kw.on) {   /* Christmas mode: the speed, 5 % a detent */
+        any = 1u;
+        kid.f_tempo = (uint8_t)clamp((int32_t)(kid.f_tempo ? kid.f_tempo : 100u) + 5 * (s > 0 ? 1 : -1), 25, 150);
+        kid.f_tempo_ms = fm1_ms | 1u;
+        s = 0;
+    }
+#endif
 #if !BOARD_SMK37
     if (s != 0 && kid.vol_open) {                                 /* HOME held 1 s: the STAFF, on or off */
         any = 1u;
@@ -4104,10 +4295,10 @@ static const int16_t XM_CX[3] = {120, 176, 214};          /* the notes' centres:
                                                             * after it at its right; the instrument at the left */
 static struct {
     kid_txt_t title, level, note[3];
-    char level_s[12];
-    uint8_t n, len[3];                                     /* the notes shown (0 .. 3), their lengths in sixteenths */
+    uint8_t n, len[3];                                     /* the steps shown (0 .. 3), their lengths in sixteenths */
+    char level2_s[24];
     uint16_t col[3], total;
-    int32_t lit;                                           /* the key to play next, -1 none */
+    uint32_t lit;                                          /* the keys to play next */
     uint8_t lit_on;                                        /* .. lit now (the blink) */
     int16_t left;                                          /* the held note's bar: px still to run (-1: not held) */
     uint32_t held, sig;
@@ -4159,8 +4350,8 @@ static uint16_t xm_px(int32_t x, int32_t y)
             return XM_BG;
         if (!black && (x % 15 == 14 || y == XM_KB_Y + XM_KB_H - 1))
             return RGB(60, 66, 90);                        /* (the gaps between the white keys) */
-        if (k == xm.lit && xm.lit_on)
-            return xm.col[0];
+        if (((xm.lit >> k) & 1u) && xm.lit_on)
+            return KID_NOTE_COL[(53u + (uint32_t)k) % 12u];
         if ((xm.held >> k) & 1u)
             return black ? RGB(110, 110, 120) : RGB(190, 196, 210);
         return black ? RGB(28, 28, 34) : RGB(244, 244, 238);
@@ -4204,33 +4395,59 @@ static void xm_place(kid_txt_t *t, const char *s, int32_t sc, int32_t cx, int32_
 
 static uint32_t xm_setup(void)                             /* the screen's words and keys; its signature */
 {
-    uint32_t song = kid.f_song, n = kid_song_note(song, kid.f_pos), i;
+    uint32_t song = kid.f_song, i, at;
+    xs_step_t st;
     static const char *const LEVEL = "LEVEL";              /* (a word to translate) */
-    xm.total = 0;
-    while (kid_song_note(song, xm.total))
-        xm.total++;
+    xm.total = (uint16_t)kid_steps(song);
     xm_place(&xm.title, kid_song_name(song), 2, 120, 10);
-    for (i = 0; LEVEL[i] && i < 9u; i++)
-        xm.level_s[i] = LEVEL[i];
-    xm.level_s[i++] = ' ';
-    xm.level_s[i++] = (char)('1' + kid.f_level);
-    xm.level_s[i] = 0;
-    xm_place(&xm.level, xm.level_s, 2, 120, 38);
+    for (at = 0; LEVEL[at] && at < 9u; at++)
+        xm.level2_s[at] = LEVEL[at];
+    xm.level2_s[at++] = ' ';
+    xm.level2_s[at++] = (char)('1' + kid.f_level);
+    if (kid.f_level && !kid.f_done_ms && kid_step(song, kid.f_pos, &st) && st.chord != XQ_NONE) {   /* LEVEL 2 .. 4: */
+        const char *w = KID_NOTE[st.chord >> 4];                                                  /* the chord's name */
+        xm.level2_s[at++] = ' ';
+        xm.level2_s[at++] = ' ';
+        while (*w && at < 20u)
+            xm.level2_s[at++] = *w++;
+        if ((st.chord & 15u) != XQ_MAJ) {
+            xm.level2_s[at++] = ' ';
+            for (w = XQ_WORD[(st.chord & 15u) % XQ_COUNT]; *w && at < 23u; )
+                xm.level2_s[at++] = *w++;
+        }
+    }
+    xm.level2_s[at] = 0;
+    if (kid.f_tempo_ms && fm1_ms - kid.f_tempo_ms < 2000u) {   /* KNOB 1 just turned: the tempo, 2 s */
+        static const char *const BPM = " BPM";
+        uint32_t b = kid_follow_bpm(), d = 100u;
+        at = 0;
+        while (d > b && d > 1u)
+            d /= 10u;
+        for (; d; d /= 10u)
+            xm.level2_s[at++] = (char)('0' + b / d % 10u);
+        for (i = 0; BPM[i]; i++)
+            xm.level2_s[at++] = BPM[i];
+        xm.level2_s[at] = 0;
+    } else {
+        kid.f_tempo_ms = 0;
+    }
+    xm_place(&xm.level, xm.level2_s, 2, 120, 38);
     for (i = 0; i < 3u; i++)
         xm.note[i].s = "";
     xm.n = 0;
-    if (kid.f_done_ms || !n) {                             /* the whole song: a cheer, then it starts again */
+    xm.lit = 0;
+    if (kid.f_done_ms || !kid_step(song, kid.f_pos, &st)) { /* the whole song: a cheer, then it starts again */
         xm_place(&xm.note[0], "YES!", 7, 120, 70);
         xm.col[0] = XM_GOLD;
-        xm.lit = -1;
     } else {
-        for (i = 0; i < 3u && (n = kid_song_note(song, kid.f_pos + i)) != 0u; i++) {
-            xm_place(&xm.note[i], KID_NOTE[n % 12u], i ? 3 : 6, XM_CX[i], i ? 77 : 56);   /* (the bottoms in a line) */
-            xm.col[i] = KID_NOTE_COL[n % 12u];
-            xm.len[i] = (uint8_t)kid_song_len(song, kid.f_pos + i);
+        xm.lit = st.lit;
+        for (i = 0; i < 3u && kid_step(song, kid.f_pos + i, &st); i++) {   /* the note (LEVEL 4: the chord's root) */
+            uint32_t pc = st.note ? st.note % 12u : (uint32_t)st.chord >> 4;
+            xm_place(&xm.note[i], KID_NOTE[pc], i ? 3 : 6, XM_CX[i], i ? 77 : 56);   /* (the bottoms in a line) */
+            xm.col[i] = KID_NOTE_COL[pc];
+            xm.len[i] = st.len;
             xm.n = (uint8_t)(i + 1u);
         }
-        xm.lit = (int32_t)kid_song_note(song, kid.f_pos) - 53;
     }
     xm.held = fm1_in.notes & 0x7FFFFFFu;
     for (i = 0; i < 128u; i++)                             /* a MIDI keyboard's held notes, moved onto the 27 keys */
@@ -4249,7 +4466,7 @@ static uint32_t xm_setup(void)                             /* the screen's words
         xm.left = (int16_t)(ms && gone < ms ? w - w * gone / ms : 0u);
     }
     return song * 2654435761u ^ (uint32_t)kid.f_pos * 40503u ^ (uint32_t)kid.f_level << 28 ^ (kid.f_done_ms ? 0x5A5Au : 0u)
-           ^ xm.held * 31u ^ (uint32_t)kid.f_blink << 27;
+           ^ xm.held * 31u ^ (uint32_t)kid.f_blink << 27 ^ (kid.f_tempo_ms ? kid_follow_bpm() * 977u + 1u : 0u);
 }
 #endif
 
