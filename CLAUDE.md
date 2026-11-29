@@ -12,6 +12,7 @@ the screen and the order of work are in `CHRISTMAS.md`: read it first, follow it
 
 - This is the user's own fork: commit straight to `main`, no branches or pull requests. Ask before every push: a push
   to `main` runs the `rainbow` workflow, and that publishes the GitHub Pages site.
+- Commit after every change, each on its own, as soon as it builds and its tests pass; don't let changes pile up.
 - Talk to the user in German. The toy's screen is German first (`--lang de`); English comes later.
 - Never put firmware on the user's FM-1. It is a 2026 unit (logo under the display, UCUN UC25HQ80 flash) on which
   the new chip's support was never tested. Everything is tried in the browser emulator. Before any first install,
