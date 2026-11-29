@@ -5,7 +5,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Felucca</title>
+<title>Christmas mode – installer</title>
 <style>
   :root { --bg: #fff; --fg: #000; --dim: #777; }
   @media (prefers-color-scheme: dark) {
@@ -29,7 +29,7 @@
 <body>
 <main>
   <button class="lang" id="lang"></button>
-  <h1>Felucca</h1>
+  <h1>Christmas mode</h1>
   <p data-t="intro"></p>
   <p data-t="warn"></p>
   <p class="small" data-t="direct"></p>
@@ -141,7 +141,7 @@ const TEXT = {
   en: {
     intro: "Connect the FM-1 by USB. (Works in Chrome or Edge.)",
     warn: "Do not unplug the USB cable while writing.",
-    install: "Install", other: "日本語",
+    install: "Install", other: "Deutsch",
     editor: "Editor (after installing: edit sounds and sequences from the computer)",
     direct: "Connect the USB cable directly to the computer. No probe or Transporter is needed.",
     brick: "If an install fails and the FM-1 no longer starts, recovering it needs a Transporter:",
@@ -248,11 +248,74 @@ Object.assign(TEXT.en, {
   rescueSent: "Sent. The computer should now show a USB disk called WL82 UBOOT1.00. Go on with step 2.",
   rescueNo: "No FM-1 answered. If its screen is already dark and the computer shows WL82 UBOOT1.00, go on with step 2.",
 });
+/* German (the /de/ installer, which installs the German package) */
+TEXT.de = {
+  intro: "Verbinde das FM-1 per USB. (Geht in Chrome oder Edge.)",
+  warn: "Zieh das USB-Kabel nicht ab, solange geschrieben wird.",
+  install: "Installieren", other: "日本語",
+  editor: "Editor (nach dem Installieren: Klänge und Sequenzen am Computer bearbeiten)",
+  direct: "Steck das USB-Kabel direkt in den Computer. Ein Programmieradapter oder Transporter ist nicht nötig.",
+  brick: "Wenn eine Installation schiefgeht und das FM-1 nicht mehr startet, braucht man zum Retten einen Transporter:",
+  beta: "Das ist ein Fan-Projekt im Test; Probleme bitte auf GitHub melden. Die Autoren übernehmen keine Verantwortung, wenn dein FM-1 durch diese eigene Firmware Schaden nimmt oder sich seltsam verhält. Benutzung auf eigene Gefahr.",
+  back: "Hol dir die offizielle FM-1-V15 von M-VAVE und wähle die unveränderte FM-1.fwsc aus. Der Browser prüft sie hier auf dem Computer; sie wird an keinen Server geschickt.",
+  stockTitle: "Zurück zur offiziellen V15", stockFile: "Offizielle FM-1.fwsc", stockGo: "Sichern und zurück zur offiziellen V15",
+  stockBackup: "Zuerst werden die aktuelle Musik, gespeicherte Musik, Klangbänke, Samples und Einstellungen gesichert. Ältere Firmware braucht für vollständige Sicherungen ein Felucca-Update. Eine Sicherung spielst du später zurück, indem du Felucca neu installierst und den Editor benutzt.",
+  stockRecovery: "Ein unterbrochenes Update fortsetzen: Ich habe schon eine vollständige Sicherung auf diesem Computer",
+  stockValid: "Offizielle V15 geprüft", stockConfirm: "Ist die vollständige Sicherung auf diesem Computer gespeichert? Dann geht es weiter zurück zur offiziellen V15. Die offizielle V15 kann Felucca-Musik nicht öffnen.",
+  stockNeedBackup: "Im Update-Modus lässt sich keine Sicherung herausholen. Wähle Fortsetzen nur, wenn du schon eine vollständige Sicherung hast.",
+  stockUnsupported: "Dieses Felucca kann keine vollständigen Sicherungen. Installiere zuerst das aktuelle.",
+  backup: "Vollständige Sicherung wird gespeichert ", stockError: "Die offizielle Firmware lässt sich nicht prüfen: ",
+  nomidi: "Dieser Browser kann das nicht. Öffne die Seite in Chrome oder Edge.", loadfail: "Konnte nicht geladen werden: ",
+  start: "Start", verify: "Prüfen", loader: "Wechsel in den Update-Modus", write: "Schreiben",
+  reboot: "Neustart", done: "Fertig", stopped: "Abgebrochen. Steck das USB-Kabel neu ein und drück noch einmal Installieren.",
+  error: "Fehler: ",
+  denied: "Der Zugriff auf MIDI (SysEx) wurde nicht erlaubt. Erlaube MIDI in den Website-Einstellungen (Adressleiste) und drück noch einmal Installieren.",
+  notfound: "Kein FM-1 gefunden. Prüf das USB-Kabel (ein Datenkabel), schließ andere Programme, die MIDI benutzen, und drück noch einmal Installieren. Unter Android öffne die Seite direkt in Chrome, nicht im eingebauten Browser einer anderen App (Menü, dann In Chrome öffnen).",
+  model: "Das angeschlossene Gerät ist kein FM-1.",
+  lost: "Die USB-Verbindung ist abgerissen. Steck das Kabel neu ein und drück noch einmal Installieren.",
+  noloader: "Das FM-1 im Update-Modus wurde nicht gefunden. Steck das USB-Kabel neu ein und drück noch einmal Installieren (es bleibt im Update-Modus, bis alles fertig ist).",
+  noreturn: "Das FM-1 hat sich nicht zurückgemeldet. Schalte es aus und wieder ein.",
+  mismatch: "Geschrieben, aber das FM-1 meldet eine andere Version: ",
+  badpkg: "Die Datei zum Installieren ist beschädigt. Lade die Seite neu.",
+  leave: "Es wird geschrieben. Schließ die Seite nicht.",
+  license: "GPL-3.0, ohne Gewähr. Quellcode:",
+  nameTitle: "Ein Name für die Begrüßung beim Einschalten (freiwillig, bis zu 10 Buchstaben)",
+  nameGo: "Namen senden",
+  nameHelp: "Der Name geht nur per USB ans FM-1, nie an einen Server. Gib ihn vor dem Installieren ein, dann wird er danach gesendet, oder verbinde das FM-1 jederzeit und drück Senden. Leer gesendet wird er gelöscht. Am FM-1 selbst: HOME eine Sekunde halten, dann ALGORITHM drehen.",
+  nameSaved: "Gespeichert. Ab dem nächsten Einschalten begrüßt es ", nameCleared: "Gelöscht. Die Begrüßung ist wieder HI!",
+  nameBad: "Nur Buchstaben A bis Z und Leerzeichen.", nameFlash: "Das FM-1 konnte ihn nicht speichern. Drück noch einmal Senden.",
+  nameNoDevice: "Kein FM-1 mit Christmas mode gefunden. Verbinde es per USB, schließ andere Programme, die MIDI benutzen, und drück noch einmal Senden.",
+  nameNoReply: "Das FM-1 hat nicht geantwortet. Installiere zuerst diese Version (ältere kennen keine Namen), dann drück noch einmal Senden.",
+  confirmInstall: "Vor dem Installieren: Während geschrieben wird, zeigt das FM-1 UPDATING und einen Balken, oder es bleibt dunkel. Zieh das USB-Kabel nicht ab und schalte das FM-1 nicht aus, bis hier Fertig steht. Das kann einige Minuten dauern. Beim Installieren kann verloren gehen, was " + APP + " gespeichert hat; wenn du etwas behalten willst, sichere es vorher im Editor. Weiter?",
+  confirmboot: "m-bootloader wird nach der Firmware geschrieben: Dafür startet das FM-1 noch einmal neu.",
+  open: "Auf diesem FM-1 läuft M-VAVEs Open-Firmware ({id}), die nur M-VAVEs eigene Firmware annimmt. Spiel zuerst die offizielle Firmware zurück (Zurück zur offiziellen V15, unten), dann drück noch einmal Installieren.",
+  mboot: "Auch m-bootloader installieren: Beim Einschalten PLAY halten gibt ein Rettungsmenü, REC den Update-Modus, auch wenn eine Firmware nicht startet.",
+  mbootwhy: "Ein offener Bootloader von Julius Vitkauskas (MIT). Er ersetzt M-VAVEs Bootloader und bleibt bei Firmware-Updates erhalten; zurück zur offiziellen Firmware bringt auch M-VAVEs wieder zurück. WIPE USER DATA in seinem Menü löscht alles, was Firmwares gespeichert haben.",
+  bootstart: "m-bootloader wird installiert", bootwrite: "m-bootloader wird installiert: Das FM-1 startet von selbst neu",
+  bootdone: "Fertig, mit m-bootloader",
+  bootrefused: APP + " ist installiert, aber m-bootloader ließ sich nicht schreiben: Sonst wurde nichts verändert.",
+  pickh: "Hat das FM-1 einen anderen Namen?",
+  pickwhy: "Ein Computer zeigt den Anschluss eines FM-1 manchmal unter dem Namen eines anderen Geräts (ein Mac merkt sich Namen pro USB-Buchse). Diese Seite fragt von selbst nur die Anschlüsse mit den üblichen Namen eines FM-1. Steht dein FM-1 in dieser Liste, drück dort Versuchen.",
+  tryport: "Versuchen", pickwait: "Frage nach…", pickempty: "Keine anderen MIDI-Anschlüsse.",
+  picknone: "Auf {port} hat kein FM-1 geantwortet.",
+  pickok: "{id} auf {port} gefunden. Dieser Browser merkt sich das. Drück noch einmal Installieren.",
+  refused: "Das FM-1 hat das Update nicht begonnen: Es wurde nichts geschrieben. FM-1 ab Herbst 2026 (mit dem Logo vorne) haben einen neuen Flash-Chip, den ältere Versionen von Felucca und Rainbow mode nicht kannten; sie können darauf nicht speichern und keine Updates annehmen. Die Version auf dieser Seite kann das, aber ein FM-1, das schon festhängt, braucht einmal die Rettung unten: Ein FM-1 retten, das keine Updates annimmt.",
+  rescueh: "Ein FM-1 retten, das keine Updates annimmt",
+  rescuewhy: "FM-1 ab Herbst 2026 haben einen neuen Flash-Chip (UC25HQ80). Ältere Versionen von Felucca und Rainbow mode und andere eigene Firmwares kannten ihn nicht, darum kann das FM-1 nicht speichern und nimmt kein Update an. Es ist nicht kaputt, und mit diesen Schritten kommt es zurück.",
+  rescue1: "1. Lass das FM-1 per USB verbunden und drück den Knopf. Das FM-1 wechselt in den USB-Bootmodus seines Chips: Auf dem Bildschirm steht UBOOT (USB), dann wird er dunkel. Es wird nichts geschrieben, und Aus- und Einschalten bringt es zurück wie vorher.",
+  rescueGo: "In den USB-Bootmodus wechseln",
+  rescue2: "2. Spiel am Computer mit MvaveFM1Unbricker (kostenlos, mit Anleitung für Einsteiger) M-VAVEs offizielle Firmware zurück: python3 fm1_unbrick.py restore FM-1.fwsc. Es sichert zuerst den ganzen Flash und prüft jedes geschriebene Byte.",
+  rescue3: "3. Schalte das FM-1 aus und wieder ein. Es startet mit der offiziellen Firmware. Komm hierher zurück und drück Installieren: Diesmal speichert und aktualisiert es auch auf dem neuen Chip.",
+  rescueConfirm: "Das FM-1 in den USB-Bootmodus schalten? Sein Bildschirm bleibt dunkel, bis es gerettet oder aus- und wieder eingeschaltet wird.",
+  rescueSent: "Gesendet. Am Computer sollte jetzt ein USB-Laufwerk namens WL82 UBOOT1.00 erscheinen. Weiter mit Schritt 2.",
+  rescueNo: "Kein FM-1 hat geantwortet. Ist sein Bildschirm schon dunkel und zeigt der Computer WL82 UBOOT1.00, mach mit Schritt 2 weiter.",
+};
 const fillT = (k, v) => t(k).replace(/\{(\w+)\}/g, (_, n) => v[n] ?? "");
 /* a port the person picked once (the picker below): asked by itself from then on */
 const PORT_KEY = "fm1-port";
 const allowPorts = () => { try { const p = localStorage.getItem(PORT_KEY); return p ? [p] : []; } catch (_) { return []; } };
-let lang = (navigator.language || "en").toLowerCase().startsWith("ja") ? "ja" : "en";
+let lang = /\/de\//.test(location.pathname) ? "de"               // (the /de/ installer: German, as its package)
+  : (navigator.language || "en").toLowerCase().startsWith("ja") ? "ja" : "en";
 const t = (k) => TEXT[lang][k];
 let lastKey = null, lastArg = "";
 function applyLang() {
@@ -261,7 +324,7 @@ function applyLang() {
   $("lang").textContent = t("other");
   if (lastKey) $("status").textContent = t(lastKey) + lastArg;
 }
-$("lang").addEventListener("click", () => { lang = lang === "ja" ? "en" : "ja"; applyLang(); });
+$("lang").addEventListener("click", () => { lang = { en: "de", de: "ja", ja: "en" }[lang]; applyLang(); });   // (the button names the next one)
 applyLang();
 const sayK = (k, arg = "") => { lastKey = k; lastArg = arg; $("status").textContent = t(k) + arg; };
 const say = (txt) => { lastKey = null; $("status").textContent = txt; };
