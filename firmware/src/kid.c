@@ -4087,8 +4087,8 @@ static uint32_t kid_name_sig(uint32_t now)
 /* draw x0 .. x1-1, y0 .. y1-1: strips into the canvas's two halves, one drawn while the other goes out */
 #if KID_XMAS
 /* ---------------------------------------------------------------- Christmas mode's screen (CHRISTMAS.md) */
-/* FOLLOW without the friends: the song's name and the level; the note to play big at the left, the three after it at
- * its right, each with its length under it twice: as a note (whole, half, quarter, eighth, sixteenth, dotted) and, for a
+/* FOLLOW without the friends: the song's name and the level; the instrument at the left, the note to play big in the
+ * middle, the two after it at its right, each with its length under it twice: as a note (whole, half, quarter, eighth, sixteenth, dotted) and, for a
  * child, as a bar in the note's colour, longer the longer it is held, a gap at each beat; how far the song has come; and
  * the 27 keys (F3 .. G5) with the next one lit and the held ones pressed */
 #define XM_BG    RGB(14, 22, 46)
@@ -4100,13 +4100,13 @@ static uint32_t kid_name_sig(uint32_t now)
 #define XM_KB_Y  150                                       /* the keys: 16 white ones of 15 px, the black ones 9 x 48 */
 #define XM_KB_H  84
 static const uint8_t XM_WHITE[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};   /* (key = MIDI - 53) */
-static const int16_t XM_CX[4] = {105, 160, 192, 224};     /* the four notes' centres: the one to play in the middle, the
-                                                            * three after at its right; the instrument at the left */
+static const int16_t XM_CX[3] = {120, 176, 214};          /* the notes' centres: the one to play in the middle, the two
+                                                            * after it at its right; the instrument at the left */
 static struct {
-    kid_txt_t title, level, note[4];
+    kid_txt_t title, level, note[3];
     char level_s[12];
-    uint8_t n, len[4];                                     /* the notes shown (0 .. 4), their lengths in sixteenths */
-    uint16_t col[4], total;
+    uint8_t n, len[3];                                     /* the notes shown (0 .. 3), their lengths in sixteenths */
+    uint16_t col[3], total;
     int32_t lit;                                           /* the key to play next, -1 none */
     uint8_t lit_on;                                        /* .. lit now (the blink) */
     int16_t left;                                          /* the held note's bar: px still to run (-1: not held) */
@@ -4171,12 +4171,12 @@ static uint16_t xm_px(int32_t x, int32_t y)
         return KID_WHITE;
     if (kid_ink_at(&xm.level, x, y))
         return XM_GOLD;
-    for (i = 0; i < 4u; i++)
+    for (i = 0; i < 3u; i++)
         if (kid_ink_at(&xm.note[i], x, y))
             return i ? kid_mix(xm.col[i], XM_BG, 60u) : xm.col[i];
     for (i = 0; i < xm.n; i++) {
-        int32_t step = i ? 3 : 5, w = (int32_t)xm.len[i] * step, x0;   /* (a sixteenth: 5 px, a whole 80; then 3, 28 at most) */
-        w = i && w > 28 ? 28 : w > 80 ? 80 : w;
+        int32_t step = i ? 3 : 4, w = (int32_t)xm.len[i] * step, x0;   /* (a sixteenth: 4 px, a whole 64; then 3, 28 at most) */
+        w = i && w > 28 ? 28 : w > 64 ? 64 : w;
         x0 = XM_CX[i] - w / 2;
         if (x >= XM_CX[i] - 12 && y >= XM_SYM_Y && xm_sym_at(xm.len[i], (x - XM_CX[i] + 12) / 2, (y - XM_SYM_Y) / 2))
             return i ? XM_DIM : KID_WHITE;
@@ -4216,7 +4216,7 @@ static uint32_t xm_setup(void)                             /* the screen's words
     xm.level_s[i++] = (char)('1' + kid.f_level);
     xm.level_s[i] = 0;
     xm_place(&xm.level, xm.level_s, 2, 120, 38);
-    for (i = 0; i < 4u; i++)
+    for (i = 0; i < 3u; i++)
         xm.note[i].s = "";
     xm.n = 0;
     if (kid.f_done_ms || !n) {                             /* the whole song: a cheer, then it starts again */
@@ -4224,7 +4224,7 @@ static uint32_t xm_setup(void)                             /* the screen's words
         xm.col[0] = XM_GOLD;
         xm.lit = -1;
     } else {
-        for (i = 0; i < 4u && (n = kid_song_note(song, kid.f_pos + i)) != 0u; i++) {
+        for (i = 0; i < 3u && (n = kid_song_note(song, kid.f_pos + i)) != 0u; i++) {
             xm_place(&xm.note[i], KID_NOTE[n % 12u], i ? 3 : 6, XM_CX[i], i ? 77 : 56);   /* (the bottoms in a line) */
             xm.col[i] = KID_NOTE_COL[n % 12u];
             xm.len[i] = (uint8_t)kid_song_len(song, kid.f_pos + i);
@@ -4245,7 +4245,7 @@ static uint32_t xm_setup(void)                             /* the screen's words
     xm.lit_on = (uint8_t)kid_follow_lit_now(fm1_ms);
     xm.left = -1;
     if (kid.f_hold_ms && xm.n) {
-        uint32_t ms = kid_follow_len_ms(kid.f_pos), gone = fm1_ms - kid.f_hold_ms, w = xm.len[0] * 5u > 80u ? 80u : xm.len[0] * 5u;
+        uint32_t ms = kid_follow_len_ms(kid.f_pos), gone = fm1_ms - kid.f_hold_ms, w = xm.len[0] * 4u > 64u ? 64u : xm.len[0] * 4u;
         xm.left = (int16_t)(ms && gone < ms ? w - w * gone / ms : 0u);
     }
     return song * 2654435761u ^ (uint32_t)kid.f_pos * 40503u ^ (uint32_t)kid.f_level << 28 ^ (kid.f_done_ms ? 0x5A5Au : 0u)
@@ -4396,7 +4396,7 @@ static void kid_draw(void)
                 kid_paint(216, 9, 232, 25);
             }
             if (xm.left != left_was)                              /* the held note's bar, running down */
-                kid_paint(XM_CX[0] - 41, XM_LEN_Y, XM_CX[0] + 41, XM_LEN_Y + 8);
+                kid_paint(XM_CX[0] - 33, XM_LEN_Y, XM_CX[0] + 33, XM_LEN_Y + 8);
         }
         lit_was = xm.lit_on;
         left_was = xm.left;

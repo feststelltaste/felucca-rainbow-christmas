@@ -65,7 +65,7 @@ check("ALGORITHM left: LEVEL 1, no further", level() === 0 && ex.web_kid_mode() 
 check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
 {                                                                          // held: the bar runs down, then the next note
   const k = sk(song(), pos()), p0 = pos();
-  const barRight = () => { let n = 0; for (let x = 64; x < 146; x++) n += px(x, 139) !== BG; return n; };   // (its coloured px)
+  const barRight = () => { let n = 0; for (let x = 86; x < 154; x++) n += px(x, 139) !== BG; return n; };   // (its coloured px)
   ex.web_keys(1 << k); render(80);
   const full = barRight();
   check("the right key held: still on that note while its bar runs", pos() === p0);
