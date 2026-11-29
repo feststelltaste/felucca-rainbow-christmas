@@ -148,7 +148,7 @@ Bildschirm zuerst.
    Klavier (SAMPLE PIANO), E-Piano (FM6 TINE EP), Orgel (WHEEL FULL ORGAN), Gospel-Orgel (WHEEL GOSPEL), Streicher
    (ANALOG STRINGS), sanfte Streicher (ANALOG PWM STR), Harfe (PHYS HARP), Chor (VOICE CHOIR AAH), Kinderchor (TRIO
    CHIP CHOIR), Flöte (SAMPLE FLUTE), sanfte Flöte (WHEEL SOFT FLUTE), Trompete (PHASE BRASS), Bläser (ANALOG BRASS),
-   Glocken (FM6 BELL), Kirchenglocke (TRIO RING BELL), Glockenspiel (PHYS BELL TREE), Marimba (PHYS MARIMBA), Kalimba
+   Glocken (PHASE BELL), Celesta (ANALOG SINE KEY), Glockenspiel (FM6 MARIMBA, eine Oktave höher), Marimba (PHYS MARIMBA), Kalimba
    (PHYS KALIMBA), Glitzer (GRAIN SHIMMER), Winterwolke (GRAIN CLOUD PAD). Symbol links (Klaviatur, Pfeifen, Geige,
    Harfe, Gesicht, Flöte, Trompete, Glocke, Klangstäbe, Schneeflocke); gleiche Symbole in eigenen Farben.
 5. **Lieder** – fertig: 20 (A bis Z sortiert), alle aus Partituren oder MIDI-Dateien gelesen oder damit geprüft. Reserve: Herbei o ihr Gläubigen.
