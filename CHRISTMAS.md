@@ -182,7 +182,7 @@ noch offen); die Lieder haben schon `title_en`.
 | HOME | kurz: Überraschungs-Instrument; 1 s: Erwachsenen-Menü; mit SAVE 3 s: das volle Felucca |
 | SAVE | Blinken im Rhythmus an/aus (kein Rainbow-WRITE) |
 | ARP | AKKORD-TASTEN: jede Taste ihr Dreiklang in der Tonart des Lieds |
-| SEQ | Begleitung: STREICHER, CHOR, ORGEL, GLOCKEN, KLAVIER, DEIN KLANG, AUS |
+| SEQ | Begleitung: STREICHER, CHOR, ORGEL, GLOCKEN, KLAVIER, DEIN KLANG, AUS. Bei MELODIE und MELODIE + BASS spielt sie die Akkorde, bei AKKORDE die Melodie, bei MELODIE + AKKORD nichts |
 | PLAY | Lied vorhören (mit Begleitung, wenn sie an ist) |
 | REC | AUFTRITT: einzählen, dann läuft das Lied mit Begleitung im Takt, in Schleife bis REC |
 | OCT− / OCT+ | Instrument bis zwei Oktaven tiefer/höher |
