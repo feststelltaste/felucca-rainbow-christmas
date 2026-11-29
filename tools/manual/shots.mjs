@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The manual's pictures (tools/manual/make_manual.py): Christmas mode's screen in the browser build, at each thing the
-// manual explains.   node tools/manual/shots.mjs build/emu/felucca.wasm OUT_DIR   ->  OUT_DIR/NAME.ppm
+// manual explains.   node tools/manual/shots.mjs build/emu/felucca.wasm OUT_DIR [SONG]   ->  OUT_DIR/NAME.ppm
+// (SONG: the title the pictures show, as the screen writes it; STILLE NACHT, or SILENT NIGHT in English)
 import fs from "fs";
 
-const [wasmPath, out] = process.argv.slice(2);
+const [wasmPath, out, theSong = "STILLE NACHT"] = process.argv.slice(2);
 const B = { SCL: 1, ARP: 8, SEQ: 9, PLAY: 10 }, EN = { SELECT: 0, ALGO: 1, K1: 3 };
 const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath), {});
 const ex = instance.exports, mem = ex.memory;
@@ -28,7 +29,7 @@ const toSong = (title) => {                                // (by its title)
 const keyOf = (i) => ex.web_kid_song_key(song(), i);
 
 render(1500);
-toSong("STILLE NACHT");
+toSong(theSong);
 shot("start");
 ex.web_keys(1 << keyOf(0)); render(120); ex.web_keys(0); render(200);
 ex.web_keys(1 << keyOf(1)); render(120); ex.web_keys(0); render(200);

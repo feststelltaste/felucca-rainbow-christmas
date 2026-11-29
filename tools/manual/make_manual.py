@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Christmas mode's manual, an A4 PDF for children (German): tools/manual/anleitung.html with pictures of the browser
-build's screen (tools/manual/shots.mjs), printed by Chrome or Edge without a window.
+"""Christmas mode's manual, an A4 PDF for children, in German (tools/manual/anleitung.html) or English
+(tools/manual/manual_en.html), with pictures of the browser build's screen (tools/manual/shots.mjs), printed by Chrome
+or Edge without a window.
 
-  tools/manual/make_manual.py [build/emu/felucca.wasm] [OUT.pdf]      (default: build/manual/Anleitung-Weihnachtsmodus.pdf)
+  tools/manual/make_manual.py [--lang de|en] [build/emu/felucca.wasm] [OUT.pdf]
+      (default: German, build/manual/Anleitung-Weihnachtsmodus.pdf; English: build/manual/Manual-Christmas-Mode.pdf)
 
-Needs node, Pillow, and Chrome or Edge (CHROME=path; on WSL the Windows one is found). Run after the German browser
-build (web/emu/build.sh with KID_LANG=de, as CLAUDE.md's workflow does), so the screen speaks German."""
+Needs node, Pillow, and Chrome or Edge (CHROME=path; on WSL the Windows one is found). Run after the browser build in
+that language (German: web/emu/build.sh with KID_LANG=de, as CHRISTMAS.md says; English: the plain build), so the
+screen speaks the manual's language."""
 import datetime
 import os
 import re
@@ -48,7 +51,13 @@ GROUPS = {   # the manual's groups of controls on the FM-1 (web/emu/index.html's
 }
 
 
-def panel(work, exe):
+LANGS = {   # each manual: its page, its PDF, the song its pictures show, the date, the word for songs
+    "de": ("anleitung.html", "Anleitung-Weihnachtsmodus.pdf", "STILLE NACHT", "%d.%m.%Y", "Lieder"),
+    "en": ("manual_en.html", "Manual-Christmas-Mode.pdf", "SILENT NIGHT", "%d %B %Y", "songs"),
+}
+
+
+def panel(work, exe, lang):
     """the FM-1 as the browser version draws it, each group of controls in its colour and the Christmas screen in its
     display: work/panel.png, and a copy in docs/manual/fm1_panel.png"""
     from PIL import ImageDraw
@@ -73,29 +82,37 @@ def panel(work, exe):
         d.rounded_rectangle([x0 + a * k, y0 + b * k, x0 + c * k, y0 + e * k], radius=14, outline=col, width=6)
     im = im.crop((max(0, x0 - 16), max(0, y0 - 16), min(im.width, round(x0 + 1016 * k)), min(im.height, round(y0 + 640 * k))))
     im.save(work / "panel.png")
-    (ROOT / "docs" / "manual").mkdir(parents=True, exist_ok=True)
-    im.save(ROOT / "docs" / "manual" / "fm1_panel.png")
+    if lang == "de":                                      # (the repo's picture: the German screen)
+        (ROOT / "docs" / "manual").mkdir(parents=True, exist_ok=True)
+        im.save(ROOT / "docs" / "manual" / "fm1_panel.png")
 
 
 def main(argv):
+    lang = "de"
+    if argv[:1] == ["--lang"]:
+        lang, argv = argv[1], argv[2:]
+    if lang not in LANGS:
+        raise SystemExit(f"make_manual: --lang {' or '.join(LANGS)}, not {lang}")
+    src, pdf, song, date, word = LANGS[lang]
     wasm = Path(argv[0]) if argv else ROOT / "build" / "emu" / "felucca.wasm"
-    out = Path(argv[1]) if len(argv) > 1 else ROOT / "build" / "manual" / "Anleitung-Weihnachtsmodus.pdf"
-    work = out.parent
+    out = Path(argv[1]) if len(argv) > 1 else ROOT / "build" / "manual" / pdf
+    work = ROOT / "build" / "manual" / lang               # (the pictures and the page, a folder per language)
     work.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["node", str(ROOT / "tools" / "manual" / "shots.mjs"), str(wasm), str(work)], check=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["node", str(ROOT / "tools" / "manual" / "shots.mjs"), str(wasm), str(work), song], check=True)
     for ppm in work.glob("*.ppm"):
         Image.open(ppm).resize((480, 480), Image.NEAREST).save(ppm.with_suffix(".png"))
         ppm.unlink()
-    songs = gen_songs.load(ROOT / "assets" / "songs")
+    songs = gen_songs.load(ROOT / "assets" / "songs", english=lang == "en")
     commit = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True,
                             text=True).stdout.strip() or "?"
-    html = (ROOT / "tools" / "manual" / "anleitung.html").read_text(encoding="utf-8")
-    html = html.replace("@DATE@", datetime.date.today().strftime("%d.%m.%Y")).replace("@COMMIT@", commit)
-    html = html.replace("@SONGS@", ", ".join(s["title"] for s in songs) + f" ({len(songs)} Lieder)")   # (as the screen shows them)
-    page = work / "anleitung.html"
+    html = (ROOT / "tools" / "manual" / src).read_text(encoding="utf-8")
+    html = html.replace("@DATE@", datetime.date.today().strftime(date)).replace("@COMMIT@", commit)
+    html = html.replace("@SONGS@", ", ".join(s["title"] for s in songs) + f" ({len(songs)} {word})")   # (as the screen shows them)
+    page = work / src
     page.write_text(html, encoding="utf-8")
     exe = browser()
-    panel(work, exe)
+    panel(work, exe, lang)
     pdf_arg = win_path(out, exe)
     url = "file:///" + win_path(page, exe).replace("\\", "/")
     subprocess.run([exe, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--print-to-pdf={pdf_arg}",

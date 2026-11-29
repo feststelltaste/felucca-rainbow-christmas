@@ -167,8 +167,9 @@ Bildschirm zuerst.
    - 29.11.2026: der deutsche Weihnachtsmodus (`2a235c1`, Paket `77919049…`) ist auf das FM-1 v2 des Nutzers
      aufgespielt und läuft. Noch offen: der Rückweg zur Original-Firmware auf diesem Gerät.
 
-Sprache: erst Deutsch (`--lang de`). Englisch kommt später dazu (eine umschaltbare Firmware oder zwei Dateien ist
-noch offen); die Lieder haben schon `title_en`.
+Sprache: Deutsch (`--lang de`) und Englisch (der Build ohne `--lang`), jede als eigene Datei. Der englische Build
+zeigt die Liedtitel aus `title_en` und sortiert nach ihnen (`tools/gen_songs.py`); seine Schrift hat keine Umlaute.
+Die anderen Sprachen sind noch nicht übersetzt, der Workflow baut nur Deutsch dazu (`LANGS: de`).
 
 ## Bedienung (Stand jetzt)
 
@@ -225,7 +226,8 @@ noch offen); die Lieder haben schon `title_en`.
 
 ## Anleitung (PDF)
 
-Zu jedem Meilenstein gibt es eine kindgerechte Anleitung in DIN A4. Die Bilder kommen aus dem deutschen Browser-Build:
+Zu jedem Meilenstein gibt es eine kindgerechte Anleitung in DIN A4, auf Deutsch und auf Englisch. Die Bilder kommen
+aus dem Browser-Build der jeweiligen Sprache. Deutsch:
 
 ```
 KID_LANG=de python3 -c "import sys; sys.path.insert(0, 'tools'); import build; build.generate()"
@@ -234,5 +236,13 @@ EMU_PREVIEW=0 EMU_CFLAGS=-DKID_LANG=1 sh web/emu/build.sh
 python3 tools/manual/make_manual.py          # -> build/manual/Anleitung-Weihnachtsmodus.pdf
 ```
 
-Der Text steht in `tools/manual/anleitung.html`, die Bildschirmfotos macht `tools/manual/shots.mjs`, das PDF druckt
+Englisch:
+
+```
+python3 -c "import sys; sys.path.insert(0, 'tools'); import build; build.generate()"
+EMU_PREVIEW=0 sh web/emu/build.sh
+python3 tools/manual/make_manual.py --lang en          # -> build/manual/Manual-Christmas-Mode.pdf
+```
+
+Der Text steht in `tools/manual/anleitung.html` (Englisch: `tools/manual/manual_en.html`), die Bildschirmfotos macht `tools/manual/shots.mjs`, das PDF druckt
 Chrome oder Edge ohne Fenster.

@@ -9,9 +9,9 @@ Bartlett, which is itself a fork of [Felucca](https://github.com/hugelton/Felucc
 Almost everything that makes sound, reads the keys, draws the screen and installs the firmware is theirs; Christmas mode adds
 the game on top. Like both of them, it is GPL-3.0-only ([LICENSE](LICENSE), [LICENSING.md](LICENSING.md)).
 
-- **Language:** German only for now. The screen, the songs' titles and the children's manual are in German, and only the
-  German build (`--lang de`) is tested. The English and other language builds compile, but their Christmas-mode words are
-  not translated yet.
+- **Language:** German (`--lang de`) and English (the build without `--lang`). Each has its screen, its songs' titles
+  (in English: SILENT NIGHT, O CHRISTMAS TREE …) and its children's manual, and both are tested. The other languages
+  build, but their Christmas-mode words are not translated yet.
 - **On a real FM-1:** installed on November 29, 2026 on one of the units sold from autumn 2026 (the logo under the
   display, the UCUN UC25HQ80 flash), and it runs. Going back from it to M-VAVE's own firmware has not been tried yet on
   such a unit; have M-VAVE's package and M-UPGRADE at hand before you install. Never put a build from before November 8,

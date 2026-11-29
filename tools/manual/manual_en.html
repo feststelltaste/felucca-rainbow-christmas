@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Playing Christmas songs – manual</title>
+<style>
+  @page { size: A4; margin: 11mm 13mm 11mm 13mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #1d2340; font-size: 10.5pt; line-height: 1.32;
+         margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 1mm; color: #b3261e; letter-spacing: 0.5px; }
+  h1 small { display: block; font-size: 12pt; color: #4a5275; font-weight: normal; letter-spacing: 0; margin-top: 1mm; }
+  h2 { font-size: 13pt; margin: 4mm 0 1.5mm; color: #1f6f4a; border-bottom: 2px solid #f0c454; padding-bottom: 1mm; }
+  p { margin: 1mm 0; }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  .row { display: flex; gap: 6mm; align-items: flex-start; }
+  .shot { width: 50mm; flex: none; text-align: center; }
+  .shot img { width: 50mm; height: 50mm; image-rendering: pixelated; border-radius: 3mm; border: 1px solid #c8cde0; }
+  .shot.s { width: 34mm; }
+  .shot.s img { width: 34mm; height: 34mm; }
+  .cap { font-size: 9pt; color: #4a5275; margin-top: 1mm; }
+  ol.parts { margin: 0; padding-left: 6mm; }
+  ol.parts li { margin: 1mm 0; }
+  table { border-collapse: collapse; width: 100%; margin-top: 2mm; }
+  td { padding: 0.9mm 1.5mm; font-size: 9.5pt; vertical-align: top; border-bottom: 1px solid #e2e5f0; }
+  td.k { width: 32mm; font-weight: bold; white-space: nowrap; }
+  .knob { display: inline-block; background: #1d2340; color: #fff; border-radius: 2mm; padding: 0.3mm 2mm; font-size: 10pt; }
+  .tip { background: #fff6dc; border-left: 4px solid #f0c454; padding: 1.5mm 2.5mm; margin: 2mm 0; border-radius: 1mm; }
+  .levels { display: flex; gap: 3mm; }
+  .levels > div { flex: 1; text-align: center; font-size: 9pt; }
+  .levels img { width: 36mm; height: 36mm; image-rendering: pixelated; border-radius: 2mm; border: 1px solid #c8cde0; }
+  .levels b { display: block; margin-top: 1mm; color: #b3261e; }
+  .grown p { font-size: 9.5pt; }
+  .foot { font-size: 8.5pt; color: #7a809a; margin-top: 4mm; }
+  h3 { font-size: 11pt; margin: 3mm 0 1mm; color: #b3261e; }
+  .cols { display: flex; gap: 8mm; }
+  img.panel { width: 150mm; display: block; margin: 1mm auto 2mm; }
+  .cols > div { flex: 1; }
+  h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+  .row, table, tr, .levels, .cols, .tip, p, img.panel { break-inside: avoid; page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<div class="page">
+<h1>Playing Christmas songs <small>Here's how! · built on Felucca and Rainbow mode</small></h1>
+
+<div class="row">
+  <div class="shot"><img src="start.png"></div>
+  <div>
+    <p>At the top is your <b>song</b>.</p>
+    <p>In the middle is the <b>note</b> you play.</p>
+    <p>On the left is your <b>instrument</b>.</p>
+    <p>At the bottom, the <b>key</b> to press lights up.</p>
+  </div>
+</div>
+
+<h2>How to play</h2>
+<div class="row">
+  <div class="shot"><img src="hold.png"></div>
+  <div>
+    <p><b>1.</b> Press the bright key.</p>
+    <p><b>2.</b> Hold it until the bar is empty.</p>
+    <p><b>3.</b> Then the next note comes.</p>
+    <p><b>Grey frame?</b> Wait a moment. That's a rest.</p>
+    <p><b>Wrong key?</b> No problem. Just try again.</p>
+  </div>
+</div>
+
+<div class="tip">Press <span class="knob">PLAY</span> first. Then you hear the song once.</div>
+
+<div class="row" style="margin-top:2mm">
+  <div class="shot s"><img src="done.png"><div class="cap">You did it!</div></div>
+  <div class="shot s"><img src="listen.png"><div class="cap">PLAY: listen</div></div>
+  <div class="shot s"><img src="tempo.png"><div class="cap">Play it slower</div></div>
+</div>
+</div>
+
+<div class="page">
+<h2>The controls</h2>
+<img class="panel" src="panel.png">
+<div class="cols">
+<div>
+<h3 style="color:#2f6fd6">● Knobs on the left</h3>
+<table>
+  <tr><td class="k"><span class="knob">MASTER</span></td><td>louder or softer</td></tr>
+  <tr><td class="k"><span class="knob">SELECT</span></td><td>another song</td></tr>
+  <tr><td class="k"><span class="knob">PRESETS</span></td><td>another instrument</td></tr>
+  <tr><td class="k"><span class="knob">ALGORITHM</span></td><td>easier or harder</td></tr>
+</table>
+<h3 style="color:#1f9a5a">● Knobs on top</h3>
+<table>
+  <tr><td class="k"><span class="knob">KNOB 1</span></td><td>faster or slower</td></tr>
+  <tr><td class="k"><span class="knob">KNOB 2</span></td><td>band softer or louder</td></tr>
+  <tr><td class="k"><span class="knob">KNOB 3</span></td><td>hall, like in a church</td></tr>
+  <tr><td class="k"><span class="knob">KNOB 4</span></td><td>the note rings on longer</td></tr>
+</table>
+<h3 style="color:#d23b3b">● OCT keys</h3>
+<table>
+  <tr><td class="k"><span class="knob">OCT−</span> <span class="knob">OCT+</span></td><td>lower or higher</td></tr>
+</table>
+</div>
+<div>
+<h3 style="color:#e07b1a">● Top row of keys</h3>
+<table>
+  <tr><td class="k"><span class="knob">FX</span></td><td>echo and other effects</td></tr>
+  <tr><td class="k"><span class="knob">SEL</span></td><td>notes instead of letters</td></tr>
+  <tr><td class="k"><span class="knob">ENV</span></td><td>shape the sound: KNOB 1–4 = attack, decay, sustain, release</td></tr>
+  <tr><td class="k"><span class="knob">LFO</span></td><td>make the sound wobble: KNOB 1–4 = speed, vibrato, wah, tremolo</td></tr>
+  <tr><td class="k"><span class="knob">EDIT</span></td><td>practise the song again and again</td></tr>
+  <tr><td class="k"><span class="knob">GLO</span></td><td>metronome: tick, tick, tick</td></tr>
+</table>
+<h3 style="color:#8a4fc8">● Bottom row of keys</h3>
+<table>
+  <tr><td class="k"><span class="knob">HOME</span></td><td>surprise instrument</td></tr>
+  <tr><td class="k"><span class="knob">SAVE</span></td><td>the key blinks in time</td></tr>
+  <tr><td class="k"><span class="knob">ARP</span></td><td>every key plays a chord</td></tr>
+  <tr><td class="k"><span class="knob">SEQ</span></td><td>a band plays along (strings, choir …)</td></tr>
+  <tr><td class="k"><span class="knob">PLAY</span></td><td>listen to the song</td></tr>
+  <tr><td class="k"><span class="knob">REC</span></td><td>show time: the song plays, you play along</td></tr>
+</table>
+</div>
+</div>
+
+</div>
+
+<div class="page grown">
+<h2>Easy or hard?</h2>
+<div class="levels">
+  <div><img src="start.png"><b>TUNE</b>one key</div>
+  <div><img src="level2.png"><b>TUNE + BASS</b>two keys</div>
+  <div><img src="level3.png"><b>TUNE + CHORD</b>chord and tune</div>
+  <div><img src="level4.png"><b>CHORDS</b>both hands</div>
+</div>
+<p style="margin-top:2mm">Press all the bright keys together.</p>
+
+<h2>Reading music</h2>
+<div class="row">
+  <div class="shot s"><img src="sheet.png"></div>
+  <div>
+    <p>Press <span class="knob">SEL</span>. Now you see real notes.</p>
+    <p>The bright note is the one you play now.</p>
+    <p>Hollow note: long. Note with a flag: short.</p>
+  </div>
+</div>
+
+<h2>For tinkerers: ENV and LFO</h2>
+<div class="cols">
+<div>
+<p>Press <span class="knob">ENV</span>. Now the knobs on top shape your sound:</p>
+<table>
+  <tr><td class="k"><span class="knob">KNOB 1</span></td><td>attack: how fast the note starts</td></tr>
+  <tr><td class="k"><span class="knob">KNOB 2</span></td><td>decay: how fast it gets softer</td></tr>
+  <tr><td class="k"><span class="knob">KNOB 3</span></td><td>sustain: how loud it stays</td></tr>
+  <tr><td class="k"><span class="knob">KNOB 4</span></td><td>release: how long it rings on</td></tr>
+</table>
+</div>
+<div>
+<p>Press <span class="knob">LFO</span>. Now the knobs on top make the sound wobble:</p>
+<table>
+  <tr><td class="k"><span class="knob">KNOB 1</span></td><td>speed: how fast it wobbles</td></tr>
+  <tr><td class="k"><span class="knob">KNOB 2</span></td><td>vibrato: the note goes up and down</td></tr>
+  <tr><td class="k"><span class="knob">KNOB 3</span></td><td>wah: the sound gets bright and dark</td></tr>
+  <tr><td class="k"><span class="knob">KNOB 4</span></td><td>tremolo: the note gets loud and soft</td></tr>
+</table>
+</div>
+</div>
+<p>Press <span class="knob">ENV</span> or <span class="knob">LFO</span> again: done. A new instrument starts with its own
+   sound again.</p>
+
+<h2>For grown-ups</h2>
+<p><b>Songs:</b> @SONGS@</p>
+<p><b>Back to plain Felucca:</b> hold HOME and SAVE together for 3 seconds. The next time it's switched on, Christmas mode
+   is back. <b>Volume limit:</b> hold HOME for 1 second, then OCT− / OCT+.</p>
+<p><b>MIDI keyboard:</b> over USB or TRS MIDI; the right note counts in any octave.</p>
+<div class="tip">Runs on the FM-1, also on units with the logo under the display (from autumn 2026); installed on one on
+   29 November 2026. Before installing, have M-VAVE's own firmware and M-UPGRADE ready. To go back, use the installer's
+   “Return to official V15”.</div>
+<p class="foot">Christmas mode: derived from Rainbow mode (Josh Bartlett) and Felucca (Leo Kuroshita, Hügelton
+   Instruments), GPL-3.0. All songs are in the public domain. As of @DATE@, @COMMIT@.</p>
+</div>
+
+</body>
+</html>

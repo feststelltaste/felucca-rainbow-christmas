@@ -37,6 +37,7 @@ the screen and the order of work are in `CHRISTMAS.md`: read it first, follow it
 ## The manual (PDF)
 
 Whenever a control, the screen or a song changes, update the children's manual too, in the same piece of work:
-the text in `tools/manual/anleitung.html` (German, for children), the pictures in `tools/manual/shots.mjs`, and then
-build the PDF with `tools/manual/make_manual.py` after the German browser build (the steps are in `CHRISTMAS.md`,
-section "Anleitung (PDF)"). Hand over the path of the new PDF.
+the text in `tools/manual/anleitung.html` (German, for children) and `tools/manual/manual_en.html` (the same in
+English), the pictures in `tools/manual/shots.mjs`, and then build both PDFs with `tools/manual/make_manual.py`, each
+after the browser build in its language (`--lang en` after the plain build; the steps are in `CHRISTMAS.md`, section
+"Anleitung (PDF)"). Hand over the paths of the new PDFs.
