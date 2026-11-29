@@ -2071,8 +2071,9 @@ static void kid_band(track_t *t, uint32_t note, uint32_t vel)  /* a note of the 
 static void kid_sound_to(track_t *t, uint32_t fr);
 
 static void kid_band_levels(void)                               /* the band under the tune, KNOB 2 louder or softer */
-{
-    trk[2].p[P_LEVEL] = (int16_t)clamp(trk[0].p[P_LEVEL] - 10 + 4 * kid.f_bandvol, 0, 127);
+{                                                               /* (the held ones, strings, choir, organ: 28 lower, */
+    int32_t held = kid.f_accomp >= 1u && kid.f_accomp <= 3u ? 28 : 0;   /*  14 dB, a fifth as loud: they sound all along) */
+    trk[2].p[P_LEVEL] = (int16_t)clamp(trk[0].p[P_LEVEL] - 10 - held + 4 * kid.f_bandvol, 0, 127);
     trk[1].p[P_LEVEL] = (int16_t)clamp(trk[0].p[P_LEVEL] - 16 + 4 * kid.f_bandvol, 0, 127);
 }
 
@@ -2146,9 +2147,9 @@ static void kid_band_set(uint32_t n)                            /* SEQ: the band
         c->p[P_CHRD] = CH_OFF;
         c->p[P_AMODE] = 0;
         c->p[P_MUTE] = 0;
+        kid.f_accomp = (uint8_t)n;
         kid_band_levels();                                    /* (under the tune) */
         trk[1].p[P_MUTE] = 0;
-        kid.f_accomp = (uint8_t)n;
         kid.f_acc_chord = XQ_NONE;
     } else if (!n && kid.f_accomp) {
         kid_band_chord(XQ_NONE);

@@ -247,12 +247,16 @@ check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
   check(`SEQ, then a right note: the strings play its chord (${strings} voices) and the bass (${bass})`,
         strings >= 3 && bass >= 1);
   check("..and SEQ's light is on", ((ex.web_lit_buttons() >> 9) & 1) === 1);
+  const levels = [ex.web_trk_p(2, 0) << 16 >> 16];                       // (P_LEVEL of track 3, a sound each)
   for (const name of ["a choir", "an organ", "bells", "a piano", "its own sound"]) {                            // SEQ again: the next sound, at the next note
     seq();
+    levels.push(ex.web_trk_p(2, 0) << 16 >> 16);
     k = sk(song(), pos());
     ex.web_keys(1 << k); render(200); ex.web_keys(0); render(200);
     check(`SEQ again: ${name}, its chord at the next right note (${ex.web_voices(2)} voices)`, ex.web_voices(2) >= 3);
   }
+  check(`the held sounds (strings, choir, organ) 14 dB under the bells and the piano (${levels.join(" ")})`,
+        levels[0] === levels[3] - 28 && levels[1] === levels[3] - 28 && levels[2] === levels[3] - 28 && levels[4] === levels[3]);
   seq(); render(1500);
   check("SEQ a seventh time: the band stops, and SEQ's light goes off", ex.web_voices(2) === 0 && ex.web_voices(1) === 0 &&
         ((ex.web_lit_buttons() >> 9) & 1) === 0);
