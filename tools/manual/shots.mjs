@@ -20,13 +20,15 @@ const shot = (name) => {
 const tap = (b) => { ex.web_buttons(1 << b); render(60); ex.web_buttons(0); render(250); };
 const turn = (e, n) => { for (let i = 0; i < Math.abs(n); i++) { ex.web_enc(e, Math.sign(n)); render(250); } };
 const song = () => ex.web_kid_song() & 255, pos = () => ex.web_kid_song() >>> 16;
-const toSong = (title) => {                                // (by its place in the list, A to Z)
-  for (let i = 0; i < 64; i++) { if (title(song())) return; turn(EN.SELECT, 1); }
+const titleOf = (s) => { let t = ""; for (let i = 0, c; (c = ex.web_kid_title(s, i)); i++) t += String.fromCharCode(c); return t; };
+const toSong = (title) => {                                // (by its title)
+  for (let i = 0; i < 64; i++) { if (titleOf(song()) === title) return; turn(EN.SELECT, 1); }
+  throw new Error(`shots: no song ${title}`);
 };
 const keyOf = (i) => ex.web_kid_song_key(song(), i);
 
 render(1500);
-toSong((s) => s === 3);                                    // STILLE NACHT (the 4th by title)
+toSong("STILLE NACHT");
 shot("start");
 ex.web_keys(1 << keyOf(0)); render(120); ex.web_keys(0); render(200);
 ex.web_keys(1 << keyOf(1)); render(120); ex.web_keys(0); render(200);

@@ -4363,9 +4363,9 @@ static uint32_t kid_name_sig(uint32_t now)
 #define XM_BG    RGB(14, 22, 46)
 #define XM_GOLD  RGB(244, 200, 84)
 #define XM_DIM   RGB(150, 164, 200)
-#define XM_LEN_Y 108                                       /* the length bars (letters): 12 px high */
+#define XM_LEN_Y 112                                       /* the length bars (letters): 12 px high */
 #define XM_LEN_H 12
-#define XM_E4_Y  110                                       /* the sheet: E4 on the bottom line, 3 px a step, lines 6 apart */
+#define XM_E4_Y  114                                       /* the sheet: E4 on the bottom line, 3 px a step, lines 6 apart */
 #define XM_SH_X  54                                        /* .. its left end (the clef, then the notes from XM_SH_N0) */
 #define XM_SH_N0 92
 #define XM_SH_N  12                                        /* .. notes on it at most */
@@ -4447,7 +4447,7 @@ static int xm_sheet_at(uint32_t i, int32_t x, int32_t y)
     return 0;
 }
 
-static uint16_t xm_sheet_px(int32_t x, int32_t y)          /* the sheet's band (y 70 .. 135): 0 none of it */
+static uint16_t xm_sheet_px(int32_t x, int32_t y)          /* the sheet's band (y 70 .. 139): 0 none of it */
 {
     uint32_t i;
     int32_t d = y - (xm_dia_y(38) - 9);                    /* (the clef: from 9 px over the top line) */
@@ -4475,7 +4475,7 @@ static uint16_t xm_px(int32_t x, int32_t y)
     uint32_t i;
     if (!xm.title.s)
         return XM_BG;                                      /* (before the first xm_setup) */
-    if (x >= 14 && x < 50 && y >= 70 && y < 106 && ((XM_BELL[(y - 70) / 3] >> (11 - (x - 14) / 3)) & 1u))
+    if (x >= 14 && x < 50 && y >= 74 && y < 110 && ((XM_BELL[(y - 74) / 3] >> (11 - (x - 14) / 3)) & 1u))
         return XM_GOLD;
     if (kid.f_blink && (x - 224) * (x - 224) + (y - 17) * (y - 17) <= 30)   /* the blink is on: a dot at the top right */
         return xm.lit_on ? XM_GOLD : RGB(90, 80, 50);
@@ -4498,7 +4498,7 @@ static uint16_t xm_px(int32_t x, int32_t y)
     if (kid_ink_at(&xm.level, x, y))
         return XM_GOLD;
     if (kid.f_sheet && xm.sn) {                            /* SCL: the sheet (y 70 .. 135), no letters */
-        uint16_t c = y >= 70 && y < 136 ? xm_sheet_px(x, y) : 0u;
+        uint16_t c = y >= 70 && y < 140 ? xm_sheet_px(x, y) : 0u;
         if (c)
             return c;
     } else {
@@ -4580,13 +4580,13 @@ static uint32_t xm_setup(void)                             /* the screen's words
     xm.n = 0;
     xm.lit = 0;
     if (kid.f_done_ms || !kid_step(song, kid.f_pos, &st)) { /* the whole song: a cheer, then it starts again */
-        xm_place(&xm.note[0], "YES!", 7, 120, 70);
+        xm_place(&xm.note[0], "YES!", 7, 120, 74);
         xm.col[0] = XM_GOLD;
     } else {
         xm.lit = st.lit;
         for (i = 0; i < 3u && kid_step(song, kid.f_pos + i, &st); i++) {   /* the note (LEVEL 4: the chord's root) */
             uint32_t pc = st.note ? st.note % 12u : (uint32_t)st.chord >> 4;
-            xm_place(&xm.note[i], KID_NOTE[pc], i ? 3 : 6, XM_CX[i], i ? 77 : 56);   /* (the bottoms in a line) */
+            xm_place(&xm.note[i], KID_NOTE[pc], i ? 3 : 6, XM_CX[i], i ? 81 : 60);   /* (the bottoms in a line) */
             xm.col[i] = KID_NOTE_COL[pc];
             xm.len[i] = st.len;
             xm.n = (uint8_t)(i + 1u);
