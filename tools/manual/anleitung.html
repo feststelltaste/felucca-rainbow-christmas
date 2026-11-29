@@ -4,145 +4,157 @@
 <meta charset="utf-8">
 <title>Weihnachtslieder spielen – Anleitung</title>
 <style>
-  @page { size: A4; margin: 14mm 14mm 14mm 14mm; }
+  @page { size: A4; margin: 11mm 13mm 11mm 13mm; }
   * { box-sizing: border-box; }
-  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #1d2340; font-size: 11.5pt; line-height: 1.4;
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #1d2340; font-size: 10.5pt; line-height: 1.32;
          margin: 0; }
-  h1 { font-size: 26pt; margin: 0 0 2mm; color: #b3261e; letter-spacing: 0.5px; }
+  h1 { font-size: 22pt; margin: 0 0 1mm; color: #b3261e; letter-spacing: 0.5px; }
   h1 small { display: block; font-size: 12pt; color: #4a5275; font-weight: normal; letter-spacing: 0; margin-top: 1mm; }
-  h2 { font-size: 15pt; margin: 6mm 0 2mm; color: #1f6f4a; border-bottom: 2px solid #f0c454; padding-bottom: 1mm; }
-  p { margin: 1.5mm 0; }
+  h2 { font-size: 13pt; margin: 4mm 0 1.5mm; color: #1f6f4a; border-bottom: 2px solid #f0c454; padding-bottom: 1mm; }
+  p { margin: 1mm 0; }
   .page { page-break-after: always; }
   .page:last-child { page-break-after: auto; }
   .row { display: flex; gap: 6mm; align-items: flex-start; }
-  .shot { width: 62mm; flex: none; text-align: center; }
-  .shot img { width: 62mm; height: 62mm; image-rendering: pixelated; border-radius: 3mm; border: 1px solid #c8cde0; }
-  .shot.s { width: 40mm; }
-  .shot.s img { width: 40mm; height: 40mm; }
+  .shot { width: 50mm; flex: none; text-align: center; }
+  .shot img { width: 50mm; height: 50mm; image-rendering: pixelated; border-radius: 3mm; border: 1px solid #c8cde0; }
+  .shot.s { width: 34mm; }
+  .shot.s img { width: 34mm; height: 34mm; }
   .cap { font-size: 9pt; color: #4a5275; margin-top: 1mm; }
   ol.parts { margin: 0; padding-left: 6mm; }
   ol.parts li { margin: 1mm 0; }
   table { border-collapse: collapse; width: 100%; margin-top: 2mm; }
-  td { padding: 1.6mm 2mm; vertical-align: top; border-bottom: 1px solid #e2e5f0; }
+  td { padding: 0.9mm 1.5mm; font-size: 9.5pt; vertical-align: top; border-bottom: 1px solid #e2e5f0; }
   td.k { width: 32mm; font-weight: bold; white-space: nowrap; }
   .knob { display: inline-block; background: #1d2340; color: #fff; border-radius: 2mm; padding: 0.3mm 2mm; font-size: 10pt; }
-  .tip { background: #fff6dc; border-left: 4px solid #f0c454; padding: 2mm 3mm; margin: 3mm 0; border-radius: 1mm; }
+  .tip { background: #fff6dc; border-left: 4px solid #f0c454; padding: 1.5mm 2.5mm; margin: 2mm 0; border-radius: 1mm; }
   .levels { display: flex; gap: 3mm; }
-  .levels > div { flex: 1; text-align: center; font-size: 9.5pt; }
-  .levels img { width: 100%; image-rendering: pixelated; border-radius: 2mm; border: 1px solid #c8cde0; }
+  .levels > div { flex: 1; text-align: center; font-size: 9pt; }
+  .levels img { width: 36mm; height: 36mm; image-rendering: pixelated; border-radius: 2mm; border: 1px solid #c8cde0; }
   .levels b { display: block; margin-top: 1mm; color: #b3261e; }
-  .grown { font-size: 10pt; }
+  .grown p { font-size: 9.5pt; }
   .foot { font-size: 8.5pt; color: #7a809a; margin-top: 4mm; }
+  h3 { font-size: 11pt; margin: 3mm 0 1mm; color: #b3261e; }
+  .cols { display: flex; gap: 8mm; }
+  img.panel { width: 150mm; display: block; margin: 1mm auto 2mm; }
+  .cols > div { flex: 1; }
+  h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+  .row, table, tr, .levels, .cols, .tip, p, img.panel { break-inside: avoid; page-break-inside: avoid; }
 </style>
 </head>
 <body>
 
 <div class="page">
-<h1>Weihnachtslieder spielen <small>Anleitung für den Weihnachtsmodus auf dem FM-1 · Stand @DATE@</small></h1>
+<h1>Weihnachtslieder spielen <small>So geht's! · gebaut auf Felucca und Rainbow mode</small></h1>
 
 <div class="row">
-  <div class="shot"><img src="start.png"><div class="cap">So sieht es nach dem Einschalten aus.</div></div>
+  <div class="shot"><img src="start.png"></div>
   <div>
-    <p>Schalte das FM-1 ein. Das Spiel ist sofort da. Oben steht, welches Lied du spielst.</p>
-    <ol class="parts">
-      <li><b>Liedname</b> ganz oben.</li>
-      <li><b>Was du spielst</b> darunter: nur die Melodie, oder mit Bass oder Akkord.</li>
-      <li><b>Bild</b> links: das Instrument (Klavier, Orgel, Geige, Glocke …). Darunter steht der Akkord, wenn du einen spielst.</li>
-      <li><b>Der große Buchstabe</b> in der Mitte ist der Ton, den du jetzt spielst.</li>
-      <li><b>Die kleinen Buchstaben</b> rechts kommen danach.</li>
-      <li><b>Der Balken</b> unter dem Ton zeigt, wie lange du die Taste hältst. Langer Balken: lange halten.</li>
-      <li><b>Die Tasten</b> unten: Die bunte Taste ist die, die du drückst.</li>
-      <li><b>Unten rechts:</b> ein roter Punkt beim AUFTRITT, eine kleine Klaviatur, wenn die Begleitung an ist, ein gelber Punkt, wenn die Taste im Takt blinkt.</li>
-    </ol>
+    <p>Oben steht dein <b>Lied</b>.</p>
+    <p>In der Mitte steht der <b>Ton</b>, den du spielst.</p>
+    <p>Links ist dein <b>Instrument</b>.</p>
+    <p>Unten leuchtet die <b>Taste</b>, die du drückst.</p>
   </div>
 </div>
 
 <h2>So spielst du</h2>
 <div class="row">
-  <div class="shot"><img src="hold.png"><div class="cap">Gehalten: Der Balken läuft ab.</div></div>
+  <div class="shot"><img src="hold.png"></div>
   <div>
-    <p><b>1.</b> Schau, welche Taste leuchtet, und drück sie.</p>
-    <p><b>2.</b> Halte die Taste gedrückt. Der Balken unter dem Ton wird von rechts her kürzer. Wenn er leer ist, kommt der
-       nächste Ton. Du kannst auch früher loslassen.</p>
-    <p><b>Pause?</b> Hängt links am Balken ein grauer Rahmen, ist danach eine Pause. Warte, bis auch er leer ist. Dann leuchtet
-       die nächste Taste.</p>
-    <p><b>3.</b> Eine falsche Taste macht nichts kaputt. Das Lied wartet einfach auf dich.</p>
-    <p><b>Gleicher Ton nochmal?</b> Dann geht die Taste kurz aus und wieder an. Lass los und drück noch einmal.</p>
-    <p><b>4.</b> Am Ende steht <b>JA!</b> und das FM-1 jubelt. Dann geht das Lied von vorn los.</p>
-    <div class="tip">Tipp: Drück zuerst <span class="knob">PLAY</span>. Dann spielt das FM-1 dir das Lied einmal vor, und die
-      Tasten leuchten mit. So weißt du, wie es klingt.</div>
+    <p><b>1.</b> Drück die bunte Taste.</p>
+    <p><b>2.</b> Halte sie, bis der Balken leer ist.</p>
+    <p><b>3.</b> Dann kommt der nächste Ton.</p>
+    <p><b>Grauer Rahmen?</b> Kurz warten. Das ist eine Pause.</p>
+    <p><b>Falsche Taste?</b> Macht nichts. Versuch es nochmal.</p>
   </div>
 </div>
 
-<div class="row" style="margin-top:3mm">
+<div class="tip">Drück zuerst <span class="knob">PLAY</span>. Dann hörst du das Lied einmal.</div>
+
+<div class="row" style="margin-top:2mm">
   <div class="shot s"><img src="done.png"><div class="cap">Geschafft!</div></div>
-  <div class="shot s"><img src="listen.png"><div class="cap">PLAY: HÖR ZU</div></div>
-  <div class="shot s"><img src="tempo.png"><div class="cap">KNOB 1: langsamer</div></div>
+  <div class="shot s"><img src="listen.png"><div class="cap">PLAY: Hör zu</div></div>
+  <div class="shot s"><img src="tempo.png"><div class="cap">Langsamer spielen</div></div>
 </div>
 </div>
 
 <div class="page">
 <h2>Die Knöpfe</h2>
+<img class="panel" src="panel.png">
+<div class="cols">
+<div>
+<h3 style="color:#2f6fd6">● Drehknöpfe links</h3>
 <table>
-  <tr><td class="k"><span class="knob">SELECT</span></td><td>Ein anderes Lied.</td></tr>
-  <tr><td class="k"><span class="knob">ALGORITHM</span></td><td>Was du spielst: MELODIE, MELODIE + BASS, MELODIE + AKKORD oder AKKORDE.</td></tr>
-  <tr><td class="k"><span class="knob">PRESETS</span></td><td>Ein anderes Instrument (20 Stück). Links sein Bild, oben kurz sein Name.</td></tr>
-  <tr><td class="k"><span class="knob">KNOB 1</span></td><td>Schneller oder langsamer (oben steht, wie schnell).</td></tr>
-  <tr><td class="k"><span class="knob">KNOB 2</span></td><td>Die Begleitung leiser oder lauter.</td></tr>
-  <tr><td class="k"><span class="knob">KNOB 3</span></td><td>HALL: mehr Raum, wie in einer Kirche.</td></tr>
-  <tr><td class="k"><span class="knob">KNOB 4</span></td><td>AUSKLANG: Der Ton klingt nach dem Loslassen länger.</td></tr>
-  <tr><td class="k"><span class="knob">PLAY</span></td><td>Das Lied vorspielen lassen.</td></tr>
-  <tr><td class="k"><span class="knob">SEQ</span></td><td>Begleitung: Bei jedem richtigen Ton spielt sie den Akkord dazu. Spielst du AKKORDE, spielt sie die Melodie. Jeder Druck ein anderer Klang, zuletzt AUS.</td></tr>
-  <tr><td class="k"><span class="knob">REC</span></td><td>AUFTRITT: Das Lied läuft mit Begleitung im Takt, du spielst mit. Nochmal REC: Schluss.</td></tr>
-  <tr><td class="k"><span class="knob">ARP</span></td><td>AKKORD-TASTEN: Jede Taste spielt ihren Akkord dazu.</td></tr>
-  <tr><td class="k"><span class="knob">SAVE</span></td><td>Die Taste blinkt im Takt, so lange wie der Ton dauert.</td></tr>
-  <tr><td class="k"><span class="knob">SEL</span> (SCL)</td><td>Buchstaben oder Noten wie auf dem Notenblatt.</td></tr>
-  <tr><td class="k"><span class="knob">FX</span></td><td>Ein Effekt: ECHO, CHORUS oder beides.</td></tr>
-  <tr><td class="k"><span class="knob">EDIT</span></td><td>ENDLOS: Das Lied fängt gleich wieder von vorn an. Gut zum Üben.</td></tr>
-  <tr><td class="k"><span class="knob">GLO</span></td><td>METRONOM: tickt im Takt.</td></tr>
-  <tr><td class="k"><span class="knob">OCT−</span> <span class="knob">OCT+</span></td><td>Dein Instrument tiefer oder höher.</td></tr>
-  <tr><td class="k"><span class="knob">HOME</span></td><td>Ein Überraschungs-Instrument.</td></tr>
-  <tr><td class="k"><span class="knob">MASTER</span></td><td>Lauter oder leiser.</td></tr>
+  <tr><td class="k"><span class="knob">MASTER</span></td><td>lauter oder leiser</td></tr>
+  <tr><td class="k"><span class="knob">SELECT</span></td><td>anderes Lied</td></tr>
+  <tr><td class="k"><span class="knob">PRESETS</span></td><td>anderes Instrument</td></tr>
+  <tr><td class="k"><span class="knob">ALGORITHM</span></td><td>leichter oder schwerer</td></tr>
 </table>
-<p style="font-size:10pt">Für Tüftler: <span class="knob">ENV</span> oder <span class="knob">LFO</span> drücken, dann stellen KNOB 1–4 den Klang
-   genauer ein (Anschlag, Abfall, Halten, Ausklang oder LFO-Tempo, Vibrato, Wah-Wah, Tremolo). Nochmal drücken: fertig.</p>
-
-<h2>Was du spielst</h2>
-<div class="levels">
-  <div><img src="start.png"><b>MELODIE</b>Eine Taste: die Melodie.</div>
-  <div><img src="level2.png"><b>MELODIE + BASS</b>Zwei Tasten: Melodie und der tiefe Ton dazu.</div>
-  <div><img src="level3.png"><b>MELODIE + AKKORD</b>Links ein Akkord, rechts die Melodie.</div>
-  <div><img src="level4.png"><b>AKKORDE</b>Nur Akkorde, mit beiden Händen.</div>
+<h3 style="color:#1f9a5a">● Drehknöpfe oben</h3>
+<table>
+  <tr><td class="k"><span class="knob">KNOB 1</span></td><td>schneller oder langsamer</td></tr>
+  <tr><td class="k"><span class="knob">KNOB 2</span></td><td>Begleitung leiser oder lauter</td></tr>
+  <tr><td class="k"><span class="knob">KNOB 3</span></td><td>Hall, wie in der Kirche</td></tr>
+  <tr><td class="k"><span class="knob">KNOB 4</span></td><td>Ton klingt länger nach</td></tr>
+</table>
+<h3 style="color:#d23b3b">● OCT-Tasten</h3>
+<table>
+  <tr><td class="k"><span class="knob">OCT−</span> <span class="knob">OCT+</span></td><td>tiefer oder höher</td></tr>
+</table>
 </div>
-<p style="margin-top:2mm">Ab MELODIE + BASS drückst du alle bunten Tasten zusammen. Links unter der Glocke steht, wie der
-   Akkord heißt, zum Beispiel <b>G</b> und darunter <b>SEPTIME</b>.</p>
-
-<h2>Spielen vom Notenblatt</h2>
-<div class="row">
-  <div class="shot s"><img src="sheet.png"><div class="cap">MELODIE mit Noten</div></div>
-  <div class="shot s"><img src="sheet_level4.png"><div class="cap">AKKORDE mit Noten</div></div>
-  <div>
-    <p>Drück <span class="knob">SEL</span>. Jetzt siehst du einen Takt mit echten Noten. Die bunte Note spielst du gerade.
-       Gespielte Noten werden blass. Ist der Takt fertig, kommt der nächste.</p>
-    <p>Eine leere Note ist lang (halbe oder ganze Note), eine Note mit Fähnchen ist kurz (Achtel).</p>
-  </div>
+<div>
+<h3 style="color:#e07b1a">● Tasten oben</h3>
+<table>
+  <tr><td class="k"><span class="knob">FX</span></td><td>Echo und andere Effekte</td></tr>
+  <tr><td class="k"><span class="knob">SEL</span></td><td>Noten statt Buchstaben</td></tr>
+  <tr><td class="k"><span class="knob">ENV</span></td><td>für Tüftler (unten)</td></tr>
+  <tr><td class="k"><span class="knob">LFO</span></td><td>für Tüftler (unten)</td></tr>
+  <tr><td class="k"><span class="knob">EDIT</span></td><td>Lied immer wieder üben</td></tr>
+  <tr><td class="k"><span class="knob">GLO</span></td><td>Metronom: tick, tick, tick</td></tr>
+</table>
+<h3 style="color:#8a4fc8">● Tasten unten</h3>
+<table>
+  <tr><td class="k"><span class="knob">HOME</span></td><td>Überraschungs-Instrument</td></tr>
+  <tr><td class="k"><span class="knob">SAVE</span></td><td>Taste blinkt im Takt</td></tr>
+  <tr><td class="k"><span class="knob">ARP</span></td><td>jede Taste spielt einen Akkord</td></tr>
+  <tr><td class="k"><span class="knob">SEQ</span></td><td>Begleitung dazu (Streicher, Chor …)</td></tr>
+  <tr><td class="k"><span class="knob">PLAY</span></td><td>Lied anhören</td></tr>
+  <tr><td class="k"><span class="knob">REC</span></td><td>Auftritt: Das Lied läuft, du spielst mit</td></tr>
+</table>
 </div>
+</div>
+<p class="foot">Für Tüftler: <span class="knob">ENV</span> oder <span class="knob">LFO</span> drücken. Dann ändern KNOB 1–4 den Klang.
+   Nochmal drücken: fertig.</p>
 </div>
 
 <div class="page grown">
+<h2>Leicht oder schwer?</h2>
+<div class="levels">
+  <div><img src="start.png"><b>MELODIE</b>eine Taste</div>
+  <div><img src="level2.png"><b>MELODIE + BASS</b>zwei Tasten</div>
+  <div><img src="level3.png"><b>MELODIE + AKKORD</b>Akkord und Melodie</div>
+  <div><img src="level4.png"><b>AKKORDE</b>beide Hände</div>
+</div>
+<p style="margin-top:2mm">Drück alle bunten Tasten zusammen.</p>
+
+<h2>Noten lesen</h2>
+<div class="row">
+  <div class="shot s"><img src="sheet.png"></div>
+  <div>
+    <p>Drück <span class="knob">SEL</span>. Jetzt siehst du echte Noten.</p>
+    <p>Die bunte Note spielst du jetzt.</p>
+    <p>Leere Note: lang. Note mit Fähnchen: kurz.</p>
+  </div>
+</div>
+
 <h2>Für Erwachsene</h2>
 <p><b>Lieder:</b> @SONGS@</p>
-<p><b>MIDI-Keyboard:</b> Ein Keyboard per USB (oder TRS-MIDI) spielt mit. Dabei zählt der richtige Ton in jeder Oktave.
-   In der Browser-Version geht das über Web MIDI in Chrome oder Edge.</p>
 <p><b>Zurück zum normalen Felucca:</b> HOME und SAVE zusammen 3 Sekunden halten. Nach dem nächsten Einschalten ist der
-   Weihnachtsmodus wieder da.</p>
-<p><b>Lautstärke begrenzen:</b> HOME 1 Sekunde halten, dann OCT− / OCT+.</p>
-<p><b>Ausprobieren ohne Gerät:</b> Die Browser-Version läuft auf dem Computer. Tasten auf dem Bildschirm oder die
-   Computertastatur: ↑ ↓ wählt das Lied, ← → was du spielst.</p>
-<div class="tip">Das Aufspielen auf ein FM-1 ist im Moment noch nicht vorgesehen. Bei FM-1 mit dem Logo unter dem
-   Display (ab Herbst 2026) ist der neue Speicherchip noch nicht auf echter Hardware getestet.</div>
-<p class="foot">Weihnachtsmodus: ein Fork von Rainbow mode (Josh Bartlett) und Felucca (Leo Kuroshita, Hügelton
-   Instruments), GPL-3.0. Die Lieder sind gemeinfrei. Erstellt am @DATE@ aus Stand @COMMIT@.</p>
+   Weihnachtsmodus wieder da. <b>Lautstärke begrenzen:</b> HOME 1 Sekunde halten, dann OCT− / OCT+.</p>
+<p><b>MIDI-Keyboard:</b> per USB oder TRS-MIDI; der richtige Ton zählt in jeder Oktave.</p>
+<div class="tip">Noch nicht auf einem echten FM-1 getestet, schon gar nicht auf Geräten mit dem Logo unter dem Display
+   (ab Herbst 2026). Bitte vorerst nur die Browser-Version benutzen.</div>
+<p class="foot">Weihnachtsmodus: abgeleitet von Rainbow mode (Josh Bartlett) und Felucca (Leo Kuroshita, Hügelton
+   Instruments), GPL-3.0. Alle Lieder gemeinfrei. Stand @DATE@, @COMMIT@.</p>
 </div>
 
 </body>
