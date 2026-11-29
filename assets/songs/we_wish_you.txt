@@ -1,0 +1,11 @@
+# We Wish You a Merry Christmas (English, 16th century; public domain), the first verse. Written down as it is sung, in C.
+title: WE WISH YOU
+title_en: WE WISH YOU
+meter: 3/4
+key: C
+bpm: 120
+pickup: 4
+melody: G4:4 |
+        C5:4 C5:2 D5:2 C5:2 B4:2 | A4:4 A4:4 A4:4 | D5:4 D5:2 E5:2 D5:2 C5:2 | B4:4 G4:4 G4:4 |
+        E5:4 E5:2 F5:2 E5:2 D5:2 | C5:4 A4:4 G4:2 G4:2 | A4:4 D5:4 B4:4 | C5:8
+chords: - | C | F | D7 | G7 | C | Am | F G7 | C
