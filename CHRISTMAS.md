@@ -116,6 +116,21 @@ Der Text steht in `tools/manual/anleitung.html` (Englisch: `tools/manual/manual_
 `make_manual.py` legt das PDF und sechs Bildschirmfotos auch in die Website (`landing/` für Englisch, `landing/de/` für
 Deutsch, dazu `landing/card.png`). Die Seiten selbst sind `landing/index.html` und `landing/de/index.html`.
 
+## Versionen und Releases
+
+Jeder Push auf `main` baut und veröffentlicht die Website mit der Browser-Version (Firmware `v1.1.5-xmas`). Eine
+Version für alle wird erst ein Tag `xmas-N`:
+
+```
+git tag -a xmas-2 -m "Christmas mode 2: was neu ist"     # die Notiz wird der Text des Releases
+git push origin xmas-2
+```
+
+Der Workflow baut dann die Firmware als `v1.1.5-xmasN` (so steht es unter ABOUT) und legt das GitHub-Release `xmas-N`
+an: englisches und deutsches Paket und beide Anleitungen. Danach baut er die Website neu; ihre Installer bieten das
+neueste Release an, nicht jeden Stand von `main`. Erst wenn es noch kein Release gibt, bieten sie den neuesten Build
+an. `installer-pin.txt` geht weiterhin vor (eine Lauf-Nummer: genau diese Firmware).
+
 ## Gerät und Sicherheit
 
 - Basis ist Joshs `main` (`ea66197`, 26.11.2026, Felucca 1.1.5 im „field testing“), kein Release.
