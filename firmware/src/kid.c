@@ -491,6 +491,7 @@ static struct {
     uint8_t f_chords;                   /* .. ARP: every key plays its chord in the song's key (one-finger chords) */
     uint8_t f_loop;                     /* .. FX: practise on and on: at the song's end no cheer, straight from the top */
     uint8_t f_inst;                     /* .. PRESETS: the instrument (XM_INST) */
+    uint8_t f_hall, f_rel, f_rel0;      /* .. KNOB 3: hall, KNOB 4: release (0 .. 10 each); the instrument's own release */
     const char *f_msg;                  /* .. a word the level line shows a while (ARP, KNOB 2) */
     uint32_t f_msg_ms;
     uint32_t f_note_ms;                 /* .. since when the note is the next one (the blink's start) */
@@ -724,6 +725,9 @@ static void kid_knobs(void)                       /* the knobs' state into the f
         t->p[P_LEVEL] = (int16_t)clamp((int32_t)kid_inst_level() - (kid.f_chords ? 5 : 0), 0, 127);   /* (the
                                                   * instrument's; chords 2.5 dB down, as 3 FRIENDS) */
         t->p[P_LD_PIT] = (int16_t)clamp(KID_WIG * 5, -64, 63);
+        t->p[P_DLY] = kid.dly0;                                  /* KNOB 3: hall (no echo), KNOB 4: a longer release */
+        t->p[P_REV] = (int16_t)clamp(kid.rev0 + kid.f_hall * 10, 0, 127);
+        t->p[P_REL] = (int16_t)clamp(kid.f_rel0 + kid.f_rel * 9, 0, 127);
     }
 #endif
     t->p[P_AMODE] = kid.arp ? 3 : 0;              /* UPDN */
@@ -865,10 +869,26 @@ static void kid_inst_to(track_t *t)                             /* the instrumen
     t->p[P_LD_PIT] = 0;
 }
 
+static void xm_say_value(const char *word, uint32_t v)         /* the level line says WORD V a while (KNOB 3, 4) */
+{
+    static char buf[20];
+    uint32_t at = 0;
+    while (*word && at < 15u)
+        buf[at++] = *word++;
+    buf[at++] = ' ';
+    if (v >= 10u)
+        buf[at++] = (char)('0' + v / 10u);
+    buf[at++] = (char)('0' + v % 10u);
+    buf[at] = 0;
+    kid.f_msg = buf;
+    kid.f_msg_ms = fm1_ms | 1u;
+}
+
 static void kid_inst_load(void)                                      /* the instrument: the child's (track 1) */
 {
     track_t *t = &trk[0];
     kid_inst_to(t);
+    kid.f_rel0 = (uint8_t)t->p[P_REL];
     if (t->p[P_REV] < 24)                                       /* (a little room, as kid_sound gives the friends) */
         t->p[P_REV] = 24;
     kid.rev0 = (uint8_t)t->p[P_REV];
@@ -3218,6 +3238,15 @@ static void kid_input(void)
         kid_hint(KH_STARS);
     } else
 #endif
+#if KID_XMAS
+    if (s != 0 && !kw.on && kid.mode == KM_FOLLOW) {             /* Christmas mode: the hall */
+        static const char *const HALL = "HALL";
+        any = 1u;
+        kid.f_hall = (uint8_t)clamp(kid.f_hall + (s > 0 ? 1 : -1), 0, 10);
+        kid_knobs();
+        xm_say_value(HALL, kid.f_hall);
+    } else
+#endif
     if (s != 0 && !kw.on) {
         any = 1u;
         kid.echo = (uint8_t)clamp(kid.echo + s, 0, 8);
@@ -3229,6 +3258,15 @@ static void kid_input(void)
     if (s != 0 && kid.vol_open) {                                 /* HOME held 1 s: the HAT */
         any = 1u;
         kid_hat_step(s);
+    } else
+#endif
+#if KID_XMAS
+    if (s != 0 && !kw.on && kid.mode == KM_FOLLOW) {             /* Christmas mode: the release */
+        static const char *const RELEASE = "RELEASE";
+        any = 1u;
+        kid.f_rel = (uint8_t)clamp(kid.f_rel + (s > 0 ? 1 : -1), 0, 10);
+        kid_knobs();
+        xm_say_value(RELEASE, kid.f_rel);
     } else
 #endif
     if (s != 0 && !kw.on) {
@@ -5184,7 +5222,7 @@ static uint32_t xm_setup(void)                             /* the screen's words
     return song * 2654435761u ^ (uint32_t)kid.f_pos * 40503u ^ (uint32_t)kid.f_level << 28 ^ (kid.f_done_ms ? 0x5A5Au : 0u)
            ^ xm.held * 31u ^ (uint32_t)kid.f_blink << 27 ^ (kid.f_tempo_ms ? kid_follow_bpm() * 977u + 1u : 0u)
            ^ (uint32_t)kid.f_sheet << 26 ^ (uint32_t)kid.f_preview << 25 ^ (uint32_t)kid.f_accomp << 24
-           ^ (uint32_t)kid.f_inst * 2246822519u
+           ^ (uint32_t)kid.f_inst * 2246822519u ^ (uint32_t)kid.f_hall << 4 ^ (uint32_t)kid.f_rel << 12
            ^ (kid.f_acc_ms ? 0x2000u + kid.f_accomp : 0u) ^ (kid.f_msg_ms ? 0x8000u + (uint32_t)(uintptr_t)kid.f_msg : 0u) ^ (uint32_t)kid.f_perf << 23 ^ (kid.f_perf_ms ? 0x4000u : 0u)
            ^ (kid.f_perf && (int32_t)(fm1_ms - kid.f_t0) < 0 ? (kid.f_t0 - fm1_ms) * 1000u / kid_us16() / kid_beat16() * 7919u + 1u
                                                              : 0u);

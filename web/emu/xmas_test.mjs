@@ -63,6 +63,20 @@ check("ALGORITHM right: LEVEL 4, no further", level() === 3);
 for (let i = 0; i < 5; i++) { ex.web_enc(EN.ALGO, -1); render(200); }
 check("ALGORITHM left: LEVEL 1, no further", level() === 0 && ex.web_kid_mode() === 5);
 check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
+{                                                                          // KNOB 3: hall; KNOB 4: release
+  const rev = () => ex.web_kid_fx_p() & 255, rel = () => ex.web_kid_fx_p() >> 8;
+  const r0 = rev(), l0 = rel();
+  for (let i = 0; i < 4; i++) { ex.web_enc(5, 1); render(80); }
+  for (let i = 0; i < 4; i++) { ex.web_enc(6, 1); render(80); }
+  shot("hall_release");
+  const r1 = rev(), l1 = rel();
+  ex.web_enc(EN.PRESETS, 1); render(200);
+  const kept = rev() > 24 && rel() > 0;
+  ex.web_enc(EN.PRESETS, -1); render(200);
+  for (let i = 0; i < 12; i++) { ex.web_enc(5, -1); ex.web_enc(6, -1); render(40); }
+  check(`KNOB 3: more hall (${r0} -> ${r1}), KNOB 4: a longer release (${l0} -> ${l1}), kept on a new instrument; back down`,
+        r1 > r0 && l1 > l0 && kept && rev() === r0 && rel() === l0);
+}
 {                                                                          // PRESETS: about twenty instruments
   const peakOf = (k) => { ex.web_keys(1 << k); let p = 0; for (let i = 0; i < 40; i++) { ex.web_render(128);
     const l = new Float32Array(mem.buffer, ex.web_out_l(), 128); for (let j = 0; j < 128; j++) p = Math.max(p, Math.abs(l[j])); }
