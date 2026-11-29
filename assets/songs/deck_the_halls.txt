@@ -3,6 +3,8 @@
 # (the file has F) and bars 4, 8, 12 end on a half note (the file lifts off an eighth early).
 title: DECK THE HALLS
 title_en: DECK THE HALLS
+name: Deck the Halls
+name_en: Deck the Halls
 meter: 4/4
 key: C
 bpm: 110

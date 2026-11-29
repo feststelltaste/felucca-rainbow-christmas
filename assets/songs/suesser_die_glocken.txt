@@ -1,6 +1,8 @@
 # Süßer die Glocken nie klingen (public domain). The tune from the score in its de.wikipedia.org article, moved +2 to fit the keys with the fewest black keys; chords set by tools/midi_song.py.
 title: SÜSSER DIE GLOCKEN
 title_en: SWEETER THE BELLS
+name: Süßer die Glocken nie klingen
+name_en: Sweeter the Bells Never Sound
 meter: 6/8
 key: G
 bpm: 60

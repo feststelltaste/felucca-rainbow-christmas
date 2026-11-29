@@ -1,6 +1,8 @@
 # Fröhliche Weihnacht überall (19th century; public domain). The tune from "Fröhliche Weihnacht überall.mid" in its de.wikipedia.org article (Wikimedia Commons), moved -5 to fit the keys with the fewest black keys; chords set by hand.
 title: WEIHNACHT ÜBERALL
 title_en: CHRISTMAS EVERYWHERE
+name: Fröhliche Weihnacht überall
+name_en: Christmas Everywhere
 meter: 4/4
 key: C
 bpm: 100

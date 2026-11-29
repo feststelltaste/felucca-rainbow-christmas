@@ -1,6 +1,8 @@
 # Lasst uns froh und munter sein (public domain). The tune from the score in its de.wikipedia.org article; chords set by tools/midi_song.py, the chords set by hand.
 title: LASST UNS FROH
 title_en: LET US BE MERRY
+name: Lasst uns froh und munter sein
+name_en: Let Us Be Merry
 meter: 4/4
 key: C
 bpm: 112

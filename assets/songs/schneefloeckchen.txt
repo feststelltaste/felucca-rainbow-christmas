@@ -1,6 +1,8 @@
 # Schneeflöckchen, Weißröckchen (public domain). The tune from the score in its de.wikipedia.org article; chords set by tools/midi_song.py, its first bar's chord set by hand.
 title: SCHNEEFLÖCKCHEN
 title_en: LITTLE SNOWFLAKE
+name: Schneeflöckchen, Weißröckchen
+name_en: Little Snowflake
 meter: 3/4
 key: C
 bpm: 96

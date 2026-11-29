@@ -1,6 +1,8 @@
 # Ihr Kinderlein, kommet (public domain). The tune from the score in its de.wikipedia.org article, moved -2 to fit the keys with the fewest black keys; chords set by tools/midi_song.py.
 title: IHR KINDERLEIN
 title_en: O COME LITTLE ONES
+name: Ihr Kinderlein, kommet
+name_en: O Come, Little Children
 meter: 2/4
 key: C
 bpm: 100

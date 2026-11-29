@@ -39,7 +39,9 @@
   .screens p { margin: 0; padding: 10px 14px 14px; font-size: .95rem; color: var(--soft); line-height: 1.35; }
   .screens b { display: block; color: var(--ink); }
   .facts { padding-left: 1.2em; } .facts li { margin: 6px 0; }
-  .songs { color: var(--soft); }
+  .songs { color: var(--soft); columns: 2; column-gap: 24px; padding-left: 1.2em; margin: 0; }
+  .songs li { break-inside: avoid; }
+  @media (min-width: 640px) { .songs { columns: 3; } }
   .risk { border: 2px solid var(--red); border-radius: 12px; padding: 12px 16px; margin: 0 0 28px; color: var(--soft); }
   .risk b { color: var(--ink); }
   .note { background: var(--panel); border-left: 4px solid var(--gold); border-radius: 10px; padding: 12px 16px; color: var(--soft); }
@@ -82,7 +84,7 @@
   </ul>
 
   <h2>Die Lieder</h2>
-  <p class="songs">ALLE JAHRE WIEDER, DECK THE HALLS, ES IST EIN ROS, IHR KINDERLEIN, JINGLE BELLS, JOY TO THE WORLD, KLING GLÖCKCHEN, LASST UNS FROH, LEISE RIESELT, MORGEN KINDER, O DU FRÖHLICHE, O TANNENBAUM, SCHNEEFLÖCKCHEN, STILLE NACHT, SÜSSER DIE GLOCKEN, TOCHTER ZION, VOM HIMMEL HOCH, WE WISH YOU, WEIHNACHT ÜBERALL, WEIHNACHTSMANN</p>
+  <!--SONGS--><ul class="songs"><li>Alle Jahre wieder</li><li>Deck the Halls</li><li>Es ist ein Ros entsprungen</li><li>Fröhliche Weihnacht überall</li><li>Ihr Kinderlein, kommet</li><li>Jingle Bells</li><li>Joy to the World</li><li>Kling, Glöckchen, klingelingeling</li><li>Lasst uns froh und munter sein</li><li>Leise rieselt der Schnee</li><li>Morgen kommt der Weihnachtsmann</li><li>Morgen, Kinder, wird&#x27;s was geben</li><li>O du fröhliche</li><li>O Tannenbaum</li><li>Schneeflöckchen, Weißröckchen</li><li>Stille Nacht, heilige Nacht</li><li>Süßer die Glocken nie klingen</li><li>Tochter Zion, freue dich</li><li>Vom Himmel hoch, da komm ich her</li><li>We Wish You a Merry Christmas</li></ul><!--/SONGS-->
 
   <h2>Vor dem Aufspielen</h2>
   <div class="note">

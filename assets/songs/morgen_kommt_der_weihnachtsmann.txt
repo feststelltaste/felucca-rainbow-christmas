@@ -2,6 +2,8 @@
 # public domain). In C; checked against the score in its de.wikipedia.org article (bars 4 and 12: D C, "Ga-ben").
 title: WEIHNACHTSMANN
 title_en: SANTA COMES
+name: Morgen kommt der Weihnachtsmann
+name_en: Santa Comes Tomorrow
 meter: 4/4
 key: C
 bpm: 100

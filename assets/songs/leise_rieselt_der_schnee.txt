@@ -1,6 +1,8 @@
 # Leise rieselt der Schnee (public domain). The tune from the score in its de.wikipedia.org article, moved +5 to fit the keys with the fewest black keys; chords set by tools/midi_song.py.
 title: LEISE RIESELT
 title_en: SOFTLY FALLS SNOW
+name: Leise rieselt der Schnee
+name_en: Softly Falls the Snow
 meter: 6/8
 key: C
 bpm: 52

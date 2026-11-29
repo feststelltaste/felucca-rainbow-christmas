@@ -39,7 +39,9 @@
   .screens p { margin: 0; padding: 10px 14px 14px; font-size: .95rem; color: var(--soft); line-height: 1.35; }
   .screens b { display: block; color: var(--ink); }
   .facts { padding-left: 1.2em; } .facts li { margin: 6px 0; }
-  .songs { color: var(--soft); }
+  .songs { color: var(--soft); columns: 2; column-gap: 24px; padding-left: 1.2em; margin: 0; }
+  .songs li { break-inside: avoid; }
+  @media (min-width: 640px) { .songs { columns: 3; } }
   .risk { border: 2px solid var(--red); border-radius: 12px; padding: 12px 16px; margin: 0 0 28px; color: var(--soft); }
   .risk b { color: var(--ink); }
   .note { background: var(--panel); border-left: 4px solid var(--gold); border-radius: 10px; padding: 12px 16px; color: var(--soft); }
@@ -82,7 +84,7 @@
   </ul>
 
   <h2>The songs</h2>
-  <p class="songs">CHRISTMAS EVERYWHERE, DAUGHTER OF ZION, DECK THE HALLS, EVERY YEAR AGAIN, FROM HEAVEN ABOVE, JINGLE BELLS, JOY TO THE WORLD, LET US BE MERRY, LITTLE SNOWFLAKE, LO HOW A ROSE, O CHRISTMAS TREE, O COME LITTLE ONES, O HOW JOYFULLY, RING LITTLE BELL, SANTA COMES, SILENT NIGHT, SOFTLY FALLS SNOW, SWEETER THE BELLS, TOMORROW CHILDREN, WE WISH YOU</p>
+  <!--SONGS--><ul class="songs"><li>Christmas Everywhere</li><li>Daughter of Zion</li><li>Deck the Halls</li><li>Every Year Again</li><li>From Heaven Above</li><li>Jingle Bells</li><li>Joy to the World</li><li>Let Us Be Merry</li><li>Little Snowflake</li><li>Lo, How a Rose E&#x27;er Blooming</li><li>O Christmas Tree</li><li>O Come, Little Children</li><li>O How Joyfully</li><li>Ring, Little Bell</li><li>Santa Comes Tomorrow</li><li>Silent Night</li><li>Softly Falls the Snow</li><li>Sweeter the Bells Never Sound</li><li>Tomorrow, Children</li><li>We Wish You a Merry Christmas</li></ul><!--/SONGS-->
 
   <h2>Before you install</h2>
   <div class="note">

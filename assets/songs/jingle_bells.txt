@@ -2,6 +2,8 @@
 # "Jingle Bells refrain vector.mid" (Wikimedia Commons): the same notes and lengths, there in G and in half the values.
 title: JINGLE BELLS
 title_en: JINGLE BELLS
+name: Jingle Bells
+name_en: Jingle Bells
 meter: 4/4
 key: C
 bpm: 120

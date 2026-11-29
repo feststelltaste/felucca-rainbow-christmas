@@ -1,6 +1,8 @@
 # O Tannenbaum (public domain). The tune from the score in its de.wikipedia.org article, moved -7 to fit the keys with the fewest black keys; chords set by tools/midi_song.py.
 title: O TANNENBAUM
 title_en: O CHRISTMAS TREE
+name: O Tannenbaum
+name_en: O Christmas Tree
 meter: 3/4
 key: C
 bpm: 96

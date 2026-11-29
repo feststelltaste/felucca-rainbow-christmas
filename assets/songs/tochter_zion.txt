@@ -1,6 +1,8 @@
 # Tochter Zion, freue dich (public domain). The tune from the score in its de.wikipedia.org article, moved -7 to fit the keys with the fewest black keys; chords set by tools/midi_song.py, bars 7, 14, 15 and 23 corrected by hand after the score's soprano (the alto shares its MIDI track).
 title: TOCHTER ZION
 title_en: DAUGHTER OF ZION
+name: Tochter Zion, freue dich
+name_en: Daughter of Zion
 meter: 4/4
 key: C
 bpm: 100

@@ -1,6 +1,8 @@
 # Joy to the World (Isaac Watts, 1719; tune "Antioch", Lowell Mason, 1839; public domain). The tune from the score in its en.wikipedia.org article, moved -2 to fit the keys with the fewest black keys; chords set by tools/midi_song.py.
 title: JOY TO THE WORLD
 title_en: JOY TO THE WORLD
+name: Joy to the World
+name_en: Joy to the World
 meter: 2/4
 key: C
 bpm: 100

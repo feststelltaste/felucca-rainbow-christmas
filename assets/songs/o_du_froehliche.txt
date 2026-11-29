@@ -1,6 +1,8 @@
 # O du fröhliche (public domain). The tune from the score in its de.wikipedia.org article; chords set by tools/midi_song.py.
 title: O DU FRÖHLICHE
 title_en: O HOW JOYFULLY
+name: O du fröhliche
+name_en: O How Joyfully
 meter: 2/2
 key: C
 bpm: 56

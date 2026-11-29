@@ -4,6 +4,8 @@
 # set here after its bass.
 title: KLING GLÖCKCHEN
 title_en: RING LITTLE BELL
+name: Kling, Glöckchen, klingelingeling
+name_en: Ring, Little Bell
 meter: 4/4
 key: C
 bpm: 92

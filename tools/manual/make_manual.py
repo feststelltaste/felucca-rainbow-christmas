@@ -52,13 +52,21 @@ GROUPS = {   # the manual's groups of controls on the FM-1 (web/emu/index.html's
 }
 
 
-LANGS = {   # each manual: its page, its PDF, the song its pictures show, the date, the word for songs
-    "de": ("anleitung.html", "Anleitung-Weihnachtsmodus.pdf", "STILLE NACHT", "%d.%m.%Y", "Lieder"),
-    "en": ("manual_en.html", "Manual-Christmas-Mode.pdf", "SILENT NIGHT", "%d %B %Y", "songs"),
+LANGS = {   # each manual: its page, its PDF, the song its pictures show, the date
+    "de": ("anleitung.html", "Anleitung-Weihnachtsmodus.pdf", "STILLE NACHT", "%d.%m.%Y"),
+    "en": ("manual_en.html", "Manual-Christmas-Mode.pdf", "SILENT NIGHT", "%d %B %Y"),
 }
 
 
 SITE_SHOTS = ["start", "hold", "level4", "sheet", "listen", "done"]   # (the site's pictures, landing/screens/)
+
+
+def song_list(songs):
+    """the songs by their full names, A to Z (umlauts as their vowels), as a list"""
+    key = lambda n: n.lower().translate(str.maketrans({"ä": "a", "ö": "o", "ü": "u", "ß": "ss", "'": ""}))
+    import html as h
+    return ('<ul class="songs">' + "".join(f"<li>{h.escape(n)}</li>" for n in sorted((s["name"] for s in songs), key=key))
+            + "</ul>")
 
 
 def panel(work, exe, lang):
@@ -99,7 +107,7 @@ def main(argv):
         lang, argv = argv[1], argv[2:]
     if lang not in LANGS:
         raise SystemExit(f"make_manual: --lang {' or '.join(LANGS)}, not {lang}")
-    src, pdf, song, date, word = LANGS[lang]
+    src, pdf, song, date = LANGS[lang]
     wasm = Path(argv[0]) if argv else ROOT / "build" / "emu" / "felucca.wasm"
     out = Path(argv[1]) if len(argv) > 1 else ROOT / "build" / "manual" / pdf
     work = ROOT / "build" / "manual" / lang               # (the pictures and the page, a folder per language)
@@ -114,7 +122,7 @@ def main(argv):
                             text=True).stdout.strip() or "?"
     html = (ROOT / "tools" / "manual" / src).read_text(encoding="utf-8")
     html = html.replace("@DATE@", datetime.date.today().strftime(date)).replace("@COMMIT@", commit)
-    html = html.replace("@SONGS@", ", ".join(s["title"] for s in songs) + f" ({len(songs)} {word})")   # (as the screen shows them)
+    html = html.replace("@SONGS@", song_list(songs))
     page = work / src
     page.write_text(html, encoding="utf-8")
     exe = browser()
@@ -129,6 +137,11 @@ def main(argv):
         site = ROOT / "landing" / ("" if lang == "en" else lang)
         (site / "screens").mkdir(parents=True, exist_ok=True)
         shutil.copyfile(out, site / pdf)
+        index = site / "index.html"                      # (the site's list of songs, between <!--SONGS--> and <!--/SONGS-->)
+        page_s = index.read_text(encoding="utf-8")
+        page_s = re.sub(r"<!--SONGS-->.*?<!--/SONGS-->", lambda m: "<!--SONGS-->" + song_list(songs) + "<!--/SONGS-->",
+                        page_s, flags=re.S)
+        index.write_text(page_s, encoding="utf-8")
         for name in SITE_SHOTS:
             Image.open(work / f"{name}.png").save(site / "screens" / f"{name}.png", optimize=True)
         if lang == "en":                                  # (the link's preview card: the FM-1, 1200 x 630)

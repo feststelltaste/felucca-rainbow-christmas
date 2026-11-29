@@ -1,6 +1,8 @@
 # Es ist ein Ros entsprungen (public domain). The tune from the score in its de.wikipedia.org article, moved -5 to fit the keys with the fewest black keys; chords set by tools/midi_song.py.
 title: ES IST EIN ROS
 title_en: LO HOW A ROSE
+name: Es ist ein Ros entsprungen
+name_en: Lo, How a Rose E'er Blooming
 meter: 4/4
 key: C
 bpm: 72

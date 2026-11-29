@@ -2,6 +2,8 @@
 # (the score in its de.wikipedia.org article has Gruber's own turns in bars 3 and 9).
 title: STILLE NACHT
 title_en: SILENT NIGHT
+name: Stille Nacht, heilige Nacht
+name_en: Silent Night
 meter: 6/8
 key: C
 bpm: 60

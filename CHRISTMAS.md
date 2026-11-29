@@ -78,6 +78,8 @@ Ein Lied ist eine Textdatei in `assets/songs/`; `tools/gen_songs.py` macht darau
 ```
 title: STILLE NACHT          (bis 18 Zeichen, so steht es auf dem Bildschirm)
 title_en: SILENT NIGHT       (der Titel im englischen Build)
+name: Stille Nacht, heilige Nacht   (der volle Name für die Liederliste in Anleitung und Website)
+name_en: Silent Night
 meter: 6/8
 key: C
 bpm: 60

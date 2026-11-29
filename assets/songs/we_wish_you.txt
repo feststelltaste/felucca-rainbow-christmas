@@ -2,6 +2,8 @@
 # against "We Wish You A Merry Christmas.mid" (Wikimedia Commons): the same notes and lengths.
 title: WE WISH YOU
 title_en: WE WISH YOU
+name: We Wish You a Merry Christmas
+name_en: We Wish You a Merry Christmas
 meter: 3/4
 key: C
 bpm: 120

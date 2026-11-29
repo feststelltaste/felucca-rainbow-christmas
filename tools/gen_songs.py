@@ -10,7 +10,9 @@ A song is a text file of `key: value` lines; a line that starts with a space car
 a comment (at the start of a line, or after a space).
 
   title: STILLE NACHT          what the screen shows (18 letters at most)
-  title_en: SILENT NIGHT
+  title_en: SILENT NIGHT         the screen in the English build
+  name: Stille Nacht, heilige Nacht      (optional) its full name, for the manual's and the site's list of songs
+  name_en: Silent Night
   meter: 6/8                   2/4 3/4 4/4 6/8 9/8 12/8 ...
   key: C
   bpm: 60                      the song's own tempo (quarter notes; in 6/8, dotted quarters)
@@ -90,7 +92,7 @@ def parse(text, name="song"):
         for k in ("title", "meter", "key", "bpm", "melody", "chords"):
             if k not in f:
                 raise SongError(f"{k}: missing")
-        unknown = set(f) - {"title", "title_en", "meter", "key", "bpm", "pickup", "melody", "chords"}
+        unknown = set(f) - {"title", "title_en", "name", "name_en", "meter", "key", "bpm", "pickup", "melody", "chords"}
         if unknown:
             raise SongError(f"unknown fields: {', '.join(sorted(unknown))}")
         title = f["title"]
@@ -157,7 +159,8 @@ def parse(text, name="song"):
                 if not chords or chords[-1][1] != b:
                     chords.append((start + j * length // len(toks), b))
             start += length
-        return {"title": title, "title_en": f.get("title_en", title), "num": num, "den": den, "bar": bar,
+        return {"title": title, "title_en": f.get("title_en", title), "name": f.get("name", title.title()),
+                "name_en": f.get("name_en", f.get("title_en", title).title()), "num": num, "den": den, "bar": bar,
                 "pickup": pickup, "bpm": bpm, "key": f["key"], "notes": notes, "chords": chords}
     except SongError as e:
         raise SongError(f"{name}: {e}") from None
@@ -224,6 +227,7 @@ def load(folder, private=None, english=False):
     if english:
         for s in songs:
             s["title"], s["title_en"] = s["title_en"], s["title"]
+            s["name"], s["name_en"] = s["name_en"], s["name"]
     order = sorted(range(len(songs)), key=lambda i: songs[i]["title"].translate(str.maketrans("ÄÖÜ", "AOU")))
     files, songs = [files[i] for i in order], [songs[i] for i in order]   # (the toy lists them by title, A to Z)
     seen = {}
