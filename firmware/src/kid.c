@@ -49,7 +49,7 @@
 #define FELUCCA_KID 1
 #endif
 #if FELUCCA_KID
-/* Christmas mode (CHRISTMAS.md): the toy as a Christmas-song learning game. It starts in FOLLOW, with a screen of its
+/* Christmas mode (DEVELOPING.md): the toy as a Christmas-song learning game. It starts in FOLLOW, with a screen of its
  * own (xm_px: the song, the level, the next note, the keys) instead of the friends; FOLLOW plays the songs of
  * assets/songs/ (tools/gen_songs.py: build/gen/xmas_songs.h), with their lengths and chords, and a played note counts
  * by its MIDI note. KID_XMAS 0: Rainbow mode as before. */
@@ -824,7 +824,7 @@ static void kid_sound(void)
 
 #if KID_XMAS
 /* ---------------------------------------------------------------- Christmas mode's instruments (PRESETS) */
-/* about twenty that sound like Christmas (CHRISTMAS.md), each a preset of Felucca's engines at the level Rainbow mode's
+/* about twenty that sound like Christmas (DEVELOPING.md), each a preset of Felucca's engines at the level Rainbow mode's
  * friends were evened out at by ear (a friend with the same preset), with a symbol at the screen's left: instruments
  * that share one have colours of their own. 12 x 12, bit 11 the left column */
 enum { XI_KEYS, XI_PIPES, XI_VIOLIN, XI_HARP, XI_FACE, XI_FLUTE, XI_HORN, XI_BELL, XI_BARS, XI_FLAKE, XI_COUNT };
@@ -2054,7 +2054,7 @@ static uint32_t kid_follow_len_ms(uint32_t i)                   /* step i's leng
     return kid_step(kid.f_song, i, &st) ? st.len * 60000u / ((bpm ? bpm : 1u) * (beat ? beat : 4u)) : 0u;
 }
 
-/* ---------------------------------------------------------------- SEQ: the band (CHRISTMAS.md) */
+/* ---------------------------------------------------------------- SEQ: the band (DEVELOPING.md) */
 /* With each right note the band plays the chord the song has there: strings on track 3 (the analog engine's STRINGS),
  * the root low on track 2 (Rainbow mode's SQR BASS), held until the chord changes. LEVEL 1 and 2 for now (the child
  * plays the chord itself from LEVEL 3; what the band does there is still to be worked out). */
@@ -2169,7 +2169,7 @@ static uint32_t kid_follow_step_ms(uint32_t i)                 /* step i and the
     return kid_step(kid.f_song, i, &st) && st.len ? ms + ms * st.rest / st.len : ms;
 }
 
-/* ---------------------------------------------------------------- REC: the show (CHRISTMAS.md) */
+/* ---------------------------------------------------------------- REC: the show (DEVELOPING.md) */
 /* REC plays the song on in time at KNOB 1's tempo, a bar counted in first, the band with it (the strings when SEQ has
  * it off) and round again at its end, until REC again. The keys and the bar show what is due; nothing waits for the
  * child, who plays the tune along. */
@@ -5085,7 +5085,7 @@ static uint32_t kid_name_sig(uint32_t now)
 
 /* draw x0 .. x1-1, y0 .. y1-1: strips into the canvas's two halves, one drawn while the other goes out */
 #if KID_XMAS
-/* ---------------------------------------------------------------- Christmas mode's screen (CHRISTMAS.md) */
+/* ---------------------------------------------------------------- Christmas mode's screen (DEVELOPING.md) */
 /* FOLLOW without the friends: the song's name and the level; the instrument at the left, the note to play big in the
  * middle, the two after it at its right, each with its length under it twice: as a note (whole, half, quarter, eighth, sixteenth, dotted) and, for a
  * child, as a bar in the note's colour, longer the longer it is held; how far the song has come; and

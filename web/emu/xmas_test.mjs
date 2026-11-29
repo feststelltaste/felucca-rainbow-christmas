@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Christmas mode (firmware/src/kid.c, KID_XMAS; CHRISTMAS.md) in the browser build, in Node.
+// Christmas mode (firmware/src/kid.c, KID_XMAS; DEVELOPING.md) in the browser build, in Node.
 //   node web/emu/xmas_test.mjs build/emu/felucca.wasm [OUT_DIR]
 // Checks: it starts in FOLLOW on its own screen (no friend, no sky), the next note's key is lit on the screen's keys in
 // its colour, a wrong key changes nothing, SELECT turns to the next and the song before, ALGORITHM sets the level (1 to

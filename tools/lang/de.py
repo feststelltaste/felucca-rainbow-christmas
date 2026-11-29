@@ -103,7 +103,7 @@ HATS = {"PARTY": "PARTY", "CROWN": "KRONE", "TOP HAT": "ZYLINDER", "BUCKET": "FI
         "BEANIE": "MÜTZE", "WESTERN": "COWBOY", "CHEF": "KOCH", "PROPELLER": "PROPELLER", "FLOWERS": "BLUMEN",
         "STAR": "STERN"}
 
-# FOLLOW's songs: Christmas songs (CHRISTMAS.md). O TANNENBAUM and STILLE NACHT are taken note for note from the score in
+# FOLLOW's songs: Christmas songs (DEVELOPING.md). O TANNENBAUM and STILLE NACHT are taken note for note from the score in
 # their Wikipedia articles (the article's LilyPond rendered to MIDI and its tune read back, tools/wiki_song.py), moved,
 # where it says, to fit the keys at OCT 0 (F3 .. G5) with the fewest black keys. The others are written down from the
 # tune as it is sung, in C, and still to be checked by ear and against a score.

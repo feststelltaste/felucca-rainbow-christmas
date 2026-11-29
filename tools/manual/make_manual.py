@@ -9,7 +9,7 @@ or Edge without a window.
        without OUT, the PDF and pictures of the screen go to the site too: landing/ for English, landing/de/)
 
 Needs node, Pillow, and Chrome or Edge (CHROME=path; on WSL the Windows one is found). Run after the browser build in
-that language (German: web/emu/build.sh with KID_LANG=de, as CHRISTMAS.md says; English: the plain build), so the
+that language (German: web/emu/build.sh with KID_LANG=de, as DEVELOPING.md says; English: the plain build), so the
 screen speaks the manual's language."""
 import datetime
 import os

@@ -12,9 +12,9 @@
 # first (web/emu/emu_test.mjs, and web/emu/xmas_test.mjs for Christmas mode): a red test publishes nothing.
 # installer-pin.txt: the number of an earlier run whose firmware the public installer serves instead of the newest build
 # (a rollback that discards nothing: every build stays, only the installer's package is the older one).
-# Releases: a tag xmas-N (git tag -a xmas-2 -m "..."; git push origin xmas-2) builds the firmware as vX.Y.Z-xmasN and
-# makes a GitHub release xmas-N with the English and German packages and both manuals; then it runs the site again
-# from main. With no pin, the site's installers serve the newest release, and only without a release the newest build.
+# Releases: a tag xmas-DATE-SHA (tools/release.sh makes it: the day and the commit's short SHA) makes a GitHub release
+# with the English and German packages and both manuals; then it runs the site again from main. With no pin, the
+# site's installers serve the newest release, and only without a release the newest build.
 # Setup: Actions enabled on the fork, and Settings > Pages > Source set to "GitHub Actions".
 name: rainbow
 
@@ -37,8 +37,8 @@ concurrency:
 env:
   SDK_TAG: AC79NN_SDK_V1.2.1_2023-12-13   # the SDK version build.py was tested with
   EMSDK_VERSION: 3.1.74
-  BUILD_TAG: xmas                         # added to the version, so ABOUT shows this is our build (v1.1.5-xmas; a
-                                          # release xmas-N: v1.1.5-xmasN)
+  BUILD_TAG: xmas                         # added to the version, so ABOUT shows this is our build (v1.1.5-xmas; the
+                                          # screen shows the build's date beside it)
   LANGS: de                              # Christmas mode's other languages (tools/lang/LL.py); German only, so far
 
 jobs:
@@ -60,14 +60,11 @@ jobs:
         id: ver
         run: |
           v=$(sed -n 's/^#define FELUCCA_VERSION "v\([^"]*\)".*/\1/p' firmware/src/felucca.c)
-          tag="$BUILD_TAG"
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            n="${GITHUB_REF_NAME#xmas-}"
-            case "$n" in ""|*[!0-9]*) echo "::error::a release tag is xmas-N, N a number: not $GITHUB_REF_NAME"; exit 1 ;; esac
-            tag="$BUILD_TAG$n"
+          if [ "$GITHUB_REF_TYPE" = tag ] && ! printf '%s' "$GITHUB_REF_NAME" | grep -Eq '^xmas-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9a-f]{7}$'; then
+            echo "::error::a release tag is xmas-YYYY-MM-DD-SHA (tools/release.sh), not $GITHUB_REF_NAME"; exit 1
           fi
-          echo "release=$v-$tag" >> "$GITHUB_OUTPUT"
-          echo "Building Felucca $v-$tag"
+          echo "release=$v-$BUILD_TAG" >> "$GITHUB_OUTPUT"
+          echo "Building Felucca $v-$BUILD_TAG"
 
       - name: Restore the JieLi toolchain and SDK
         id: cache
@@ -299,8 +296,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          t=$(gh release list --repo "${{ github.repository }}" --exclude-pre-releases --limit 50 --json tagName \
-              --jq '[.[].tagName | select(test("^xmas-[0-9]+$"))] | sort_by(ltrimstr("xmas-") | tonumber) | last // ""')
+          t=$(gh release list --repo "${{ github.repository }}" --exclude-pre-releases --limit 50 --json tagName,createdAt \
+              --jq '[.[] | select(.tagName | test("^xmas-"))] | sort_by(.createdAt) | last | .tagName // ""')
           if [ -z "$t" ]; then echo "No release yet: the installers serve the newest build"; exit 0; fi
           gh release download "$t" --repo "${{ github.repository }}" --pattern 'felucca-*.fwsc' --dir rel
           mkdir -p fw-pinned/public
@@ -437,7 +434,7 @@ jobs:
           for l in $LANGS; do files="$files $(ls fw/public-$l/felucca-$l-*.fwsc)"; done
           ls -l $files
           gh release create "$tag" $files --repo "${{ github.repository }}" --verify-tag --notes-from-tag \
-            --title "Christmas mode ${tag#xmas-} ($rel)"
+            --title "Christmas mode $(echo "$tag" | cut -d- -f2-4) ($(echo "$tag" | cut -d- -f5))"
 
       - name: The site again, from main (its installers now serve this release)
         env:
