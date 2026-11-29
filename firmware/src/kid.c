@@ -707,6 +707,7 @@ static void kid_sub(int ok)
 #if KID_XMAS
 static uint32_t kid_song_tonic(uint32_t song_i);  /* (the song's key, 0 = C: after its table) */
 static uint32_t kid_inst_level(void);             /* (the instrument's level: after its table) */
+static int32_t kid_inst_oct(void);                /* (and its octave) */
 #endif
 
 static void kid_knobs(void)                       /* the knobs' state into the friend's track (track 1) */
@@ -737,7 +738,7 @@ static void kid_knobs(void)                       /* the knobs' state into the f
         t->p[P_VOICE] = kid.f_chords ? V_POLY : t->p[P_VOICE];
         t->p[P_LEVEL] = (int16_t)clamp((int32_t)kid_inst_level() - (kid.f_chords ? 5 : 0), 0, 127);   /* (the
                                                   * instrument's; chords 2.5 dB down, as 3 FRIENDS) */
-        t->p[P_TRANS] = (int16_t)(12 * kid.f_oct);               /* OCT- / OCT+: the instrument's octave */
+        t->p[P_TRANS] = (int16_t)(12 * (kid.f_oct + kid_inst_oct()));   /* OCT- / OCT+: the instrument's octave */
         t->p[P_ATK] = kid.f_env[0];                              /* ENV's page: its envelope; KNOB 4 a longer release */
         t->p[P_DEC] = kid.f_env[1];
         t->p[P_SUS] = kid.f_env[2];
@@ -844,6 +845,7 @@ typedef struct {
     const char *preset, *name;          /* (name: a word to translate, never a preset's own name) */
     uint8_t level, icon;
     uint16_t col;
+    int8_t oct;                         /* (played an octave up or down from the keys, as a glockenspiel sounds high) */
 } xm_inst_t;
 static const xm_inst_t XM_INST[] = {
     {4, "PIANO", "GRAND PIANO", 96, XI_KEYS, RGB(244, 244, 238)},
@@ -859,9 +861,9 @@ static const xm_inst_t XM_INST[] = {
     {7, "SOFT FLUTE", "WOOD FLUTE", 104, XI_FLUTE, RGB(130, 204, 120)},
     {2, "BRASS", "TRUMPET", 86, XI_HORN, RGB(250, 200, 60)},
     {0, "BRASS", "HORNS", 100, XI_HORN, RGB(240, 140, 50)},
-    {12, "BELL", "BELLS", 107, XI_BELL, RGB(244, 200, 84)},
-    {6, "RING BELL", "CHURCH BELL", 104, XI_BELL, RGB(200, 210, 232)},
-    {9, "BELL TREE", "GLOCKENSPIEL", 105, XI_BELL, RGB(110, 170, 250)},
+    {2, "BELL", "BELLS", 108, XI_BELL, RGB(244, 200, 84), 0},          /* (the bells: ones whose loudest partials are */
+    {0, "SINE KEY", "CELESTA", 104, XI_BELL, RGB(200, 210, 232), 0},  /*  in tune; FM6's BELL, TRIO's RING BELL and */
+    {12, "MARIMBA", "GLOCKENSPIEL", 122, XI_BELL, RGB(110, 170, 250), 1},   /* PHYS's BELL TREE sounded out of tune) */
     {9, "MARIMBA", "WOOD BARS", 127, XI_BARS, RGB(196, 124, 72)},
     {9, "KALIMBA", "THUMB PIANO", 122, XI_BARS, RGB(110, 200, 150)},
     {8, "SHIMMER", "GLITTER", 108, XI_FLAKE, RGB(120, 220, 240)},
@@ -870,6 +872,7 @@ static const xm_inst_t XM_INST[] = {
 #define XM_NINST ((uint32_t)(sizeof XM_INST / sizeof XM_INST[0]))
 
 static uint32_t kid_inst_level(void) { return XM_INST[kid.f_inst % XM_NINST].level; }
+static int32_t kid_inst_oct(void) { return XM_INST[kid.f_inst % XM_NINST].oct; }
 
 static void kid_inst_to(track_t *t)                             /* the instrument's sound onto a track */
 {
@@ -2114,7 +2117,7 @@ static void kid_knobs(void);
 
 /* the band's sounds (SEQ, one a press, then off): the engine and its preset; the word the screen shows */
 static const struct { uint8_t eng; const char *preset, *word; } KID_BAND[6] = {
-    {0, "STRINGS", "VIOLINS"}, {5, "CHOIR AAH", "CHOIR"}, {7, "FULL ORGAN", "PIPE ORGAN"}, {12, "BELL", "BELLS"},
+    {0, "STRINGS", "VIOLINS"}, {5, "CHOIR AAH", "CHOIR"}, {7, "FULL ORGAN", "PIPE ORGAN"}, {2, "BELL", "BELLS"},
     {4, "PIANO", "GRAND PIANO"},                               /* (SAMPLE's PIANO: the CC0 piano) */
     {0xFF, "", "YOUR SOUND"}};                                 /* (the instrument the child plays: kid_sound_to) */
 
@@ -2495,7 +2498,7 @@ enum { KG_IDLE, KG_SING, KG_WAIT };
 static void kid_sing(uint32_t key, int on)                       /* the friend sings (or stops) a note itself */
 {
 #if KID_XMAS
-    uint32_t n = (uint32_t)clamp(53 + (int32_t)key + (kid.mode == KM_FOLLOW ? 12 * kid.f_oct : 0), 0, 127);   /* (in
+    uint32_t n = (uint32_t)clamp(53 + (int32_t)key + (kid.mode == KM_FOLLOW ? 12 * (kid.f_oct + kid_inst_oct()) : 0), 0, 127);   /* (in
                                                                   * Christmas mode, at the instrument's octave) */
 #else
     uint32_t n = 53u + key;
