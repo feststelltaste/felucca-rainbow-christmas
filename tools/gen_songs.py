@@ -146,7 +146,11 @@ def parse(text, name="song"):
         raise SongError(f"{name}: {e}") from None
 
 
+FONT_BYTE = {"Ä": 0x96, "Ö": 0x97, "Ü": 0x95}          # (kid.c KID_FONT: the umlauts of a translated build)
+
+
 def c_str(s):
+    s = "".join(chr(FONT_BYTE.get(c, ord(c))) for c in s)
     return '"' + "".join(c if 32 <= ord(c) < 127 and c not in '"\\' else "\\%03o" % ord(c) for c in s) + '"'
 
 

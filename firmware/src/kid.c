@@ -49,6 +49,13 @@
 #define FELUCCA_KID 1
 #endif
 #if FELUCCA_KID
+/* Christmas mode (CHRISTMAS.md): the toy as a Christmas-song learning game. It starts in FOLLOW, with a screen of its
+ * own (xm_px: the song, the level, the next note, the keys) instead of the friends; FOLLOW plays the songs of
+ * assets/songs/ (tools/gen_songs.py: build/gen/xmas_songs.h), with their lengths and chords, and a played note counts
+ * by its MIDI note. KID_XMAS 0: Rainbow mode as before. */
+#ifndef KID_XMAS
+#define KID_XMAS 1
+#endif
 #include "kid_art.h"                    /* KID_N friends: KID_NAME, KID_PAL, KID_RLE (tools/gen_kid_art.py); and
                                          * KID_HELLO_NAME, the child's name in the hello (from the build's environment,
                                          * KID_NAME: kept out of the source; none, a plain HI!) */
@@ -396,6 +403,8 @@ static const uint8_t KID_FONT[][7] = {
     {0x0A, 0x00, 0x0E, 0x11, 0x1F, 0x11, 0x11}, {0x0A, 0x00, 0x0E, 0x11, 0x11, 0x11, 0x0E},   /* \x96 A diaeresis, \x97 O diaeresis */
     {0x04, 0x0A, 0x04, 0x0A, 0x11, 0x1F, 0x11}, {0x0F, 0x14, 0x14, 0x1F, 0x14, 0x14, 0x17},   /* \x98 A ring, \x99 AE */
     {0x01, 0x0E, 0x13, 0x15, 0x19, 0x0E, 0x10},                                               /* \x9A O slash */
+    {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E}, {0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F},   /* 0 2 */
+    {0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E},                                               /* 6 */
 };
 #define KID_GLYPH_N ((int32_t)(sizeof KID_FONT / sizeof KID_FONT[0]))
 static int32_t kid_glyph_of(char c)
@@ -408,6 +417,8 @@ static int32_t kid_glyph_of(char c)
 #endif
     if ((uint8_t)c >= 0x80u && (uint8_t)c <= 0x9Au)               /* (an accented capital: a translated build) */
         return 37 + ((uint8_t)c - 0x80);
+    if (c == '0' || c == '2' || c == '6')                         /* (the last three, after the accents) */
+        return 64 + (c == '2') + 2 * (c == '6');
     return c == '1' ? 26 : c == '3' ? 27 : c == '#' ? 28 : c == '!' ? 29 : c == '5' ? 30 : c == '8' ? 31 : c == '-' ? 32 : c == '?' ? 33 : c == '7' ? 34 : c == '9' ? 35 : c == '4' ? 36 : -1;
 }
 
@@ -473,7 +484,8 @@ static struct {
     uint32_t chord_keys, chord_ms;      /* the keys of the last chord held (2 or more), when */
     uint8_t g_level, g_target, g_wrong, g_streak, g_state, g_again, g_note;   /* GUESS */
     uint32_t g_ms, g_yes_ms, g_try_ms;
-    uint8_t f_song, f_pos;              /* FOLLOW: the song, the note the child is on */
+    uint8_t f_song, f_level;            /* FOLLOW: the song; Christmas mode's level (0 .. 3: LEVEL 1 .. 4) */
+    uint16_t f_pos;                     /* FOLLOW: the note the child is on */
     uint8_t m_seq[8], m_len, m_pos, m_i, m_state, m_on, m_wrong, m_stars;   /* COPY ME: the pattern, its length, the child's place,
                                                                              * the friend's place, the state, a note sounding, wrong
                                                                              * tries, rounds won */
@@ -939,6 +951,8 @@ static void kid_master(void)
     lim_t = c < 400 ? 400 : c > LIM_T ? LIM_T : c;
 }
 
+static void kid_mode_set(uint32_t m);
+
 static void kid_enter(void)
 {
     fx_warm = 1;                                  /* (fx.c: the highs softened while Rainbow mode plays) */
@@ -951,7 +965,12 @@ static void kid_enter(void)
     kid_beat_load();
     kid_friend(kid.fr);
     kid_key_apply();
+#if KID_XMAS
+    kid_mode_set(KM_FOLLOW);                      /* Christmas mode: the songs at once, no hello */
+    kid.full = 1;
+#else
     kid.hello_ms = fm1_ms | 1u;
+#endif
 }
 
 static int autosave_boot(int allowed);           /* (project.c) */
@@ -1534,8 +1553,10 @@ static void kw_clear(void)
 #define K_F5 "\x19"
 #define K_FS5 "\x1a"
 #define K_G5 "\x1b"
+/* (KID_XMAS: Christmas mode's songs, see the top of the file; 0: the list below, as before) */
 /* FOLLOW's songs (old ones, free to use), a note a key (K_*); each fits the keys at OCT 0 (F3 .. G5) */
-typedef struct { const char *name, *notes; uint8_t pic; } kid_song_t;   /* pic: a friend's picture for the song
+typedef struct { const char *name, *notes; uint8_t pic; } kid_song_t;
+#if !KID_XMAS   /* pic: a friend's picture for the song
                                                                      * (KID_PIC_*), so a child who can't read knows it */
 static const kid_song_t KID_SONGS[] = {
     {"TWINKLE", K_C4 K_C4 K_G4 K_G4 K_A4 K_A4 K_G4 K_F4 K_F4 K_E4 K_E4 K_D4 K_D4 K_C4 K_G4 K_G4 K_F4 K_F4 K_E4 K_E4
@@ -1636,6 +1657,35 @@ static uint32_t kid_song_key(uint32_t song_i, uint32_t i)       /* note i of a s
             return (uint32_t)(uint8_t)*s - 1u;
     return 99u;
 }
+
+static uint32_t kid_song_note(uint32_t song_i, uint32_t i)      /* note i of a song as a MIDI note, 0 past its end */
+{
+    uint32_t k = kid_song_key(song_i, i);
+    return k == 99u ? 0u : 53u + k;
+}
+
+static const char *kid_song_name(uint32_t song_i) { return KID_SONGS[song_i % KID_NSONGS].name; }
+#else
+#include "xmas_songs.h"
+#define KID_NSONGS XS_NSONGS
+
+static uint32_t kid_song_note(uint32_t song_i, uint32_t i)      /* note i of a song (its rests left out) as a MIDI note, */
+{                                                               /* 0 past its end */
+    const xs_song_t *x = &XS_SONGS[song_i % XS_NSONGS];
+    for (uint32_t j = 0; j < x->n_notes; j++)
+        if (x->notes[2u * j] && !i--)
+            return x->notes[2u * j];
+    return 0u;
+}
+
+static uint32_t kid_song_key(uint32_t song_i, uint32_t i)       /* note i of a song as a key (0 .. 26: MIDI 53 + key at */
+{                                                               /* OCT 0), 99 past its end */
+    uint32_t n = kid_song_note(song_i, i);
+    return n ? n - 53u : 99u;
+}
+
+static const char *kid_song_name(uint32_t song_i) { return XS_SONGS[song_i % XS_NSONGS].title; }
+#endif
 
 static void kid_follow_song(int32_t d)                         /* FOLLOW: the next song (d 1) or the one before (d -1), */
 {                                                              /* from its first note (SEQ, SELECT) */
@@ -1963,9 +2013,10 @@ static void kid_game(int32_t lo)
             kid.f_pos = 0;
             kid.st_n = 0;
         }
-        if (lo >= 0 && !kid.f_done_ms && (uint32_t)lo == kid_song_key(kid.f_song, kid.f_pos)) {
+        if (lo >= 0 && !kid.f_done_ms && 53u + (uint32_t)lo == kid_song_note(kid.f_song, kid.f_pos)) {   /* (by MIDI
+                                                                   * note: key lo at OCT 0 plays 53 + lo) */
             kid.f_pos++;
-            if (kid_song_key(kid.f_song, kid.f_pos) == 99u) {     /* the whole song: a party */
+            if (!kid_song_note(kid.f_song, kid.f_pos)) {          /* the whole song: a party */
                 kid.f_done_ms = now | 1u;
                 kid.party_ms = now | 1u;
                 kid_win(1);
@@ -2294,6 +2345,9 @@ static void kid_input(void)
     if ((s = panel_enc(EN_ALGO)) != 0 && kid.vol_open && !kw.on) {   /* HOME held 1 s: the grown-ups' NAME */
         kid_name_open();
         return;
+    } else if (s != 0 && !kw.on && KID_XMAS) {   /* Christmas mode: the level, a step a turn */
+        any = 1u;
+        kid.f_level = (uint8_t)clamp((int32_t)kid.f_level + (s > 0 ? 1 : -1), 0, 3);
     } else if (s != 0 && !kw.on) {                /* how the keys play: a step a turn */
         any = 1u;
         kid_mode_set((uint32_t)clamp((int32_t)kid.mode + (s > 0 ? 1 : -1), 0, KM_COUNT - 1));
@@ -2886,7 +2940,7 @@ static uint32_t kid_band_setup(uint32_t now)
         case KH_BEAT: kf.txt = KID_BEATS[kid.beat % KB_COUNT].name; v = -1; break;
         case KH_VOLUME: v = (int32_t)kid_vol_level(); break;
         case KH_SONG:
-            kf.txt = kid.mode == KM_CHORDS ? KID_LESSONS[kid.c_lesson % KID_NLESSONS].name : KID_SONGS[kid.f_song % KID_NSONGS].name;
+            kf.txt = kid.mode == KM_CHORDS ? KID_LESSONS[kid.c_lesson % KID_NLESSONS].name : kid_song_name(kid.f_song);
             v = -1;
             break;
         case KH_LOOK: kf.txt = KID_VOL_BYTE & KID_HIDE_BIT ? "LOOK-ALIKES OFF" : "LOOK-ALIKES ON"; v = -1; break;
@@ -2989,7 +3043,13 @@ static int32_t kw_sprite(uint32_t fr, int32_t x, int32_t y, int32_t sz);
  * left while a mode other than 1 FRIEND is on, the words moved over beside it (none when they would not fit) */
 static uint32_t kid_song_pic(uint32_t song)                      /* FOLLOW's song's picture: a friend's (LOOK-ALIKES */
 {                                                                 /* followed), or a stand-in's own (KID_N ..) */
+#if KID_XMAS
+    static const uint8_t pics[] = {KID_PIC_STAR, KID_PIC_SNOWMAN, KID_PIC_PENGUIN, KID_PIC_NIGHT_LIGHT, KID_PIC_FIREFLY,
+                                   KID_PIC_CUPCAKE};                /* (for now: a winter friend each, in turn) */
+    uint32_t p = pics[song % sizeof pics];
+#else
     uint32_t p = KID_SONGS[song % KID_NSONGS].pic;
+#endif
     return p < KID_N ? kid_art(p) : p;
 }
 
@@ -3940,6 +4000,114 @@ static uint32_t kid_name_sig(uint32_t now)
 }
 
 /* draw x0 .. x1-1, y0 .. y1-1: strips into the canvas's two halves, one drawn while the other goes out */
+#if KID_XMAS
+/* ---------------------------------------------------------------- Christmas mode's screen (CHRISTMAS.md) */
+/* FOLLOW without the friends: the song's name, the level, the next note big in its colour with the three after it, how
+ * far the song has come, and the 27 keys (F3 .. G5) with the next one lit and the held ones pressed */
+#define XM_BG    RGB(14, 22, 46)
+#define XM_GOLD  RGB(244, 200, 84)
+#define XM_DIM   RGB(150, 164, 200)
+#define XM_BAR_Y 132                                       /* the song's progress: 200 x 6 px */
+#define XM_KB_Y  150                                       /* the keys: 16 white ones of 15 px, the black ones 9 x 48 */
+#define XM_KB_H  84
+static const uint8_t XM_WHITE[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};   /* (key = MIDI - 53) */
+static struct {
+    kid_txt_t title, level, note, after;
+    char level_s[12], after_s[16];
+    uint16_t note_col, total;
+    int32_t lit;                                           /* the key to play next, -1 none */
+    uint32_t held, sig;
+} xm;
+
+static int xm_on(void) { return kid.mode == KM_FOLLOW && !kw.on && !kid.name_on; }
+
+static int32_t xm_key_at(int32_t x, int32_t y)             /* the key under (x, y) on the keyboard, -1 none */
+{
+    int32_t b = (x + 7) / 15;
+    if (y < XM_KB_Y + 48 && b >= 1 && b <= 15 && x - b * 15 >= -4 && x - b * 15 <= 4 && XM_WHITE[b] - XM_WHITE[b - 1] == 2)
+        return XM_WHITE[b - 1] + 1;                        /* a black key, between two white ones */
+    return x / 15 < 16 ? XM_WHITE[x / 15] : -1;
+}
+
+static uint16_t xm_px(int32_t x, int32_t y)
+{
+    if (!xm.title.s)
+        return XM_BG;                                      /* (before the first xm_setup) */
+    if (y >= XM_KB_Y && y < XM_KB_Y + XM_KB_H) {
+        int32_t k = xm_key_at(x, y), black = k >= 0 && (XM_WHITE[x / 15 < 16 ? x / 15 : 15] != k);
+        if (k < 0)
+            return XM_BG;
+        if (!black && (x % 15 == 14 || y == XM_KB_Y + XM_KB_H - 1))
+            return RGB(60, 66, 90);                        /* (the gaps between the white keys) */
+        if (k == xm.lit)
+            return xm.note_col;
+        if ((xm.held >> k) & 1u)
+            return black ? RGB(110, 110, 120) : RGB(190, 196, 210);
+        return black ? RGB(28, 28, 34) : RGB(244, 244, 238);
+    }
+    if (y >= XM_BAR_Y && y < XM_BAR_Y + 6 && x >= 20 && x < 220)
+        return (uint32_t)(x - 20) * xm.total < (uint32_t)kid.f_pos * 200u ? XM_GOLD : RGB(40, 54, 90);
+    if (kid_ink_at(&xm.title, x, y))
+        return KID_WHITE;
+    if (kid_ink_at(&xm.level, x, y))
+        return XM_GOLD;
+    if (kid_ink_at(&xm.note, x, y))
+        return xm.note_col;
+    if (kid_ink_at(&xm.after, x, y))
+        return XM_DIM;
+    if (y == 30 && x >= 40 && x < 200)
+        return RGB(60, 80, 130);
+    return (kid_hash((uint32_t)x / 3u, (uint32_t)y / 3u) & 255u) == 0u && x % 3 == 1 && y % 3 == 1 ? RGB(200, 210, 236)
+                                                                                                : XM_BG;   /* (snow) */
+}
+
+static void xm_center(kid_txt_t *t, const char *s, int32_t sc, int32_t y)
+{
+    t->s = s;
+    t->sc = (int16_t)sc;
+    t->x = (int16_t)((240 - ((int32_t)str_len(s) * KID_ADV * sc - sc)) / 2);
+    t->y = (int16_t)y;
+}
+
+static uint32_t xm_setup(void)                             /* the screen's words and keys; its signature */
+{
+    uint32_t song = kid.f_song, n = kid_song_note(song, kid.f_pos), i, at = 0;
+    static const char *const LEVEL = "LEVEL";              /* (a word to translate) */
+    xm.total = 0;
+    while (kid_song_note(song, xm.total))
+        xm.total++;
+    xm_center(&xm.title, kid_song_name(song), 2, 10);
+    for (i = 0; LEVEL[i] && i < 9u; i++)
+        xm.level_s[i] = LEVEL[i];
+    xm.level_s[i++] = ' ';
+    xm.level_s[i++] = (char)('1' + kid.f_level);
+    xm.level_s[i] = 0;
+    xm_center(&xm.level, xm.level_s, 2, 38);
+    if (kid.f_done_ms || !n) {                             /* the whole song: a cheer, then it starts again */
+        xm_center(&xm.note, "YES!", 7, 62);
+        xm.note_col = XM_GOLD;
+        xm.after_s[0] = 0;
+        xm.lit = -1;
+    } else {
+        xm_center(&xm.note, KID_NOTE[n % 12u], 8, 56);
+        xm.note_col = KID_NOTE_COL[n % 12u];
+        for (i = 1; i <= 3u && kid_song_note(song, kid.f_pos + i); i++) {   /* the three after it, small */
+            const char *nm = KID_NOTE[kid_song_note(song, kid.f_pos + i) % 12u];
+            if (at)
+                xm.after_s[at++] = ' ';
+            while (*nm && at < sizeof xm.after_s - 1u)
+                xm.after_s[at++] = *nm++;
+        }
+        xm.after_s[at] = 0;
+        xm.lit = (int32_t)n - 53;
+    }
+    xm_center(&xm.after, xm.after_s, 2, 114);
+    xm.held = fm1_in.notes & 0x7FFFFFFu;
+    return song * 2654435761u ^ (uint32_t)kid.f_pos * 40503u ^ (uint32_t)kid.f_level << 28 ^ (kid.f_done_ms ? 0x5A5Au : 0u)
+           ^ xm.held * 31u;
+}
+#endif
+
 static void kid_paint(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
     uint32_t w, rows, buf = 0;
@@ -3967,6 +4135,13 @@ static void kid_paint(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
                 }
                 continue;
             }
+#if KID_XMAS
+            if (xm_on()) {
+                for (x = x0; x < x1; x++)
+                    *p++ = swap16(xm_px(x, yy));
+                continue;
+            }
+#endif
             for (x = x0; x < x1; x++)
                 *p++ = swap16(kid.name_on ? kid_name_px(x, yy)
                               : yy < (int32_t)KID_BAND_Y ? (kw.on ? kw_px(x, yy) : kid_view_px(x, yy)) : kid_band_px(x, yy));
@@ -4061,6 +4236,17 @@ static void kid_draw(void)
         kw_draw(now, band);
         return;
     }
+#if KID_XMAS
+    if (xm_on()) {
+        uint32_t xs = xm_setup();
+        if (xs != xm.sig || kid.full) {
+            kid.full = 0;
+            xm.sig = xs;
+            kid_paint(0, 0, 240, 240);
+        }
+        return;
+    }
+#endif
     ssig = kid_staff_setup(now);
     for (i = 0; i < kf.n; i++) {
         const kid_inst_t *in = &kf.in[i];

@@ -129,3 +129,30 @@ Nicht aufnehmen: geschützte Titel wie „In der Weihnachtsbäckerei", „Rudolp
 4. Play-Along: Begleitmuster, fortlaufend und wartend, Tempi.
 5. Instrumente (Presets sichten, etwa 20 auswählen) und Lautheit, UI ohne Tiere.
 6. Restliche Lieder, Tests in `kid_test.mjs` erweitern, Build fürs Gerät.
+
+## Stand und Plan (29.11.2026)
+
+Fertig: Build, Tests und Emulator laufen lokal. Song-Format (`assets/songs/`), `tools/gen_songs.py` mit Prüfung,
+6 Lieder; FOLGEN spielt sie und zählt Treffer über die MIDI-Note.
+
+Jeder Meilenstein endet mit etwas, das man im Emulator sieht. Abweichend von der Reihenfolge oben kommt der
+Bildschirm zuerst und das MIDI-Keyboard später.
+
+1. **Weihnachts-Bildschirm:** beim Einschalten sofort das Lernspiel. Liedtitel, Stufe, nächster Ton groß,
+   Mini-Klaviatur mit leuchtender Taste, Fortschritt. Keine Tiere, kein Himmel. SELECT wählt das Lied,
+   ALGORITHM die Stufe.
+2. **Stufen 2 bis 4:** Melodie plus Grundton, Akkord links plus Melodie, Akkorde beidhändig. Das Display zeigt
+   den Akkordnamen.
+3. **Play-Along:** PLAY startet die Begleitung (Bass, Akkorde, Schellen), wartend oder fortlaufend in drei Tempi.
+   Am Ende die Trefferquote.
+4. **Instrumente:** etwa 20 weihnachtliche Klänge auf PRESETS, mit Namen.
+5. **20 und mehr Lieder:** die ganze Liste, gegen Partituren geprüft, sinnvoll sortiert.
+6. **MIDI-Keyboard:** externe Eingabe, weite Lage.
+7. **Fürs Gerät:** deutsche Firmware, alle Tests grün, Sicherheits-Checkliste fürs FM-1 v2. Aufgespielt wird
+   erst, wenn der Rettungsweg bereitliegt.
+
+Sprache: erst Deutsch (`--lang de`). Englisch kommt später dazu; die Lieder haben schon `title_en`.
+
+Bekannte Altfehler (schon in `ea66197`, nicht vom Christmas mode): `tests/run_tests.sh` meldet
+`fm1_alnk0_irq` 25 % über dem Budget in `tests/target_budget.txt`, und `emu_test.mjs` findet den Emulator
+ab dem ersten Sample anders als den nativen Build (hier gcc 13 statt clang). Beide stehen noch offen.

@@ -115,7 +115,7 @@ OUT=build/host
 mkdir -p "$OUT"
 CC="${CC:-cc} -O1 -Wall -Wno-unused-function"
 fail=0
-run() { echo "== $1"; shift; "$@" || fail=1; }
+run() { t="$1"; echo "== $1"; shift; "$@" || { fail=1; failed="$failed\n  $t"; }; }   # (the failed ones, named at the end)
 
 $CC -o "$OUT/storage_test" tests/storage_test.c
 run "flash storage (A/B, torn writes)" "$OUT/storage_test"
@@ -366,6 +366,12 @@ else
     run "browser emulator: the same song from the native build" "$OUT/emu_native" "$OUT/emu_native.f32"
     run "browser emulator: boot, keys, MIDI, screen, LEDs, PLAY, a save kept across instances, = native, cost" \
         node web/emu/emu_test.mjs build/emu/felucca.wasm "$OUT/emu_native.f32"
+    run "Christmas mode (KID_XMAS): FOLLOW at power-up on its own screen, SELECT, the level, every song to its end" \
+        node web/emu/xmas_test.mjs build/emu/felucca.wasm
+    run "browser emulator: Rainbow mode as before (KID_XMAS=0)" env EMU_CFLAGS=-DKID_XMAS=0 sh web/emu/build.sh
+    run "Rainbow mode (KID_XMAS=0): the friends, the modes, FOLLOW's own list, the beats, the skies" \
+        node web/emu/kid_test.mjs build/emu/felucca.wasm
+    run "browser emulator: back to Christmas mode (build/emu)" sh web/emu/build.sh
 fi
 
-[ $fail -eq 0 ] && echo "ALL HOST TESTS PASSED" || { echo "HOST TESTS FAILED"; exit 1; }
+[ $fail -eq 0 ] && echo "ALL HOST TESTS PASSED" || { printf "HOST TESTS FAILED:%b\n" "$failed"; exit 1; }
