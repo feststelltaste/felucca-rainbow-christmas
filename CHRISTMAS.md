@@ -244,5 +244,8 @@ EMU_PREVIEW=0 sh web/emu/build.sh
 python3 tools/manual/make_manual.py --lang en          # -> build/manual/Manual-Christmas-Mode.pdf
 ```
 
-Der Text steht in `tools/manual/anleitung.html` (Englisch: `tools/manual/manual_en.html`), die Bildschirmfotos macht `tools/manual/shots.mjs`, das PDF druckt
-Chrome oder Edge ohne Fenster.
+Der Text steht in `tools/manual/anleitung.html` (Englisch: `tools/manual/manual_en.html`), die Bildschirmfotos macht
+`tools/manual/shots.mjs`, das PDF druckt Chrome oder Edge ohne Fenster.
+
+`make_manual.py` legt das PDF und sechs Bildschirmfotos auch in die Website (`landing/` für Englisch, `landing/de/` für
+Deutsch, dazu `landing/card.png`). Die Seiten selbst sind `landing/index.html` und `landing/de/index.html`.
