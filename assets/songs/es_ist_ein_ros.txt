@@ -1,0 +1,9 @@
+# Es ist ein Ros entsprungen (public domain). The tune from the score in its de.wikipedia.org article, moved -5 to fit the keys with the fewest black keys; chords set by tools/midi_song.py.
+title: ES IST EIN ROS
+title_en: LO HOW A ROSE
+meter: 4/4
+key: C
+bpm: 72
+pickup: 8
+melody: G4:8 | G4:4 G4:4 A4:4 G4:4 | G4:8 E4:8 | F4:8 E4:4 D4:4~ | D4:4 C4:8 B3:4 | C4:8 G4:8 | G4:4 G4:4 A4:4 G4:4 | G4:8 E4:8 | F4:8 E4:4 D4:4~ | D4:4 C4:8 B3:4 | C4:8 r:4 E4:4 | D4:4 B3:4 C4:4 A3:4 | G3:8 r:4 G4:4 | G4:4 G4:4 A4:4 G4:4 | G4:8 E4:8 | F4:8 E4:4 D4:4~ | D4:4 C4:8 B3:4 | C4:8
+chords: - | C | G7 Am | F C | Am C | C | C | G7 Am | F C | Am C | C | D7 | G7 | C | G7 Am | Dm | C G7 | C

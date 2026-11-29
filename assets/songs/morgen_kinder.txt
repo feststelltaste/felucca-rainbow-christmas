@@ -1,0 +1,8 @@
+# Morgen, Kinder, wird’s was geben (public domain). The tune from the score in its de.wikipedia.org article, moved -7 to fit the keys with the fewest black keys; chords set by tools/midi_song.py, bars 2 and 6 set by hand.
+title: MORGEN KINDER
+title_en: TOMORROW CHILDREN
+meter: 2/4
+key: C
+bpm: 104
+melody: C4:2 G3:2 A3:2 G3:2 | A3:1 C4:1 B3:1 D4:1 C4:2 G3:2 | E4:2 E4:1 F4:1 G4:2 E4:2 | F4:2 E4:2 D4:4 | C4:2 G3:2 A3:2 G3:2 | A3:1 C4:1 B3:1 D4:1 C4:2 G3:2 | E4:2 E4:1 F4:1 G4:2 E4:2 | F4:2 E4:2 D4:4 | F4:2 F4:2 A4:2 A4:2 | D4:2 D4:2 G4:4 | C4:2 C4:2 F4:2 F4:2 | E4:1 D4:1 C4:1 B3:1 C4:4
+chords: C | G7 C | C | G7 | C | G7 C | C | G7 | F | G7 | F | C

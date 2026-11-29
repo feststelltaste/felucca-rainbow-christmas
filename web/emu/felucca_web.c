@@ -519,6 +519,7 @@ EXPORT uint32_t web_kid_step(uint32_t song, uint32_t i)   /* (xmas_test.mjs: the
 EXPORT uint32_t web_kid_step_ms(uint32_t song, uint32_t i) { uint8_t was = kid.f_song; uint32_t ms; kid.f_song = (uint8_t)song;
     ms = kid_follow_len_ms(i); kid.f_song = was; return ms; }   /* (xmas_test.mjs: step i's length at the tempo played) */
 #endif
+EXPORT uint32_t web_kid_nsongs(void) { return KID_NSONGS; }                       /* (xmas_test.mjs: how many songs) */
 EXPORT uint32_t web_kid_mode(void) { return kid.mode; }                             /* (xmas_test.mjs: FOLLOW at power-up) */
 EXPORT uint32_t web_kid_song(void) { return kid.f_song | (uint32_t)kid.f_level << 8 | (uint32_t)kid.f_pos << 16; }   /* (xmas_test.mjs:
                                                                                      * the song, the level, the note) */

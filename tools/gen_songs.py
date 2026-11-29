@@ -15,7 +15,8 @@ a comment (at the start of a line, or after a space).
   key: C
   bpm: 60                      the song's own tempo (quarter notes; in 6/8, dotted quarters)
   pickup: 4                    (optional) the upbeat, in sixteenths: the first bar is that long, the last one a bar less
-  melody: G4:3 A4:1 G4:2 E4:6 | ...     a note and its length in sixteenths (r: a rest), a bar between |
+  melody: G4:3 A4:1 G4:2 E4:6 | ...     a note and its length in sixteenths (r: a rest), a bar between |;
+                                        G4:4~ | G4:4 a tie: one note held over the bar line
   chords: C | C | G7 | C | ...          a chord a bar (- none); "C G7" splits the bar evenly
 
 Checked: every bar adds up to the meter, every note is on the FM-1's keys at OCT 0 (F3 .. G5), every chord is known,
@@ -110,22 +111,35 @@ def parse(text, name="song"):
         bars = [b.split() for b in f["melody"].split("|")]
         if bars and not bars[-1]:
             bars.pop()
-        notes, at = [], 0
+        notes, at, tie = [], 0, None
         for i, toks in enumerate(bars, 1):
             want = pickup if (i == 1 and pickup) else (bar - pickup if (i == len(bars) and pickup) else bar)
             got = 0
             for t in toks:
-                p, _, d = t.partition(":")
+                tied = t.endswith("~")
+                p, _, d = t.rstrip("~").partition(":")
                 if not d.isdigit() or not 1 <= int(d) <= 255:
                     raise SongError(f"bar {i}: {t!r} needs a length in sixteenths (G4:4)")
                 n = 0 if p == "r" else note_number(p)
                 if n and not KEY_LO <= n <= KEY_HI:
                     raise SongError(f"bar {i}: {p} is off the keys (F3 .. G5)")
-                notes.append((n, int(d)))
+                if tie is not None:                          # (the note a tie carries on: one longer note)
+                    if n != tie:
+                        raise SongError(f"bar {i}: a tie to {p}, not the same note")
+                    notes[-1] = (n, notes[-1][1] + int(d))
+                    if notes[-1][1] > 255:
+                        raise SongError(f"bar {i}: a tied note over 255 sixteenths")
+                else:
+                    notes.append((n, int(d)))
+                tie = n if tied else None
+                if tied and not n:
+                    raise SongError(f"bar {i}: a rest cannot be tied")
                 got += int(d)
             if got != want:
                 raise SongError(f"bar {i}: {got} sixteenths, the bar wants {want} ({f['meter']}"
                                 + (f", pickup {pickup})" if pickup else ")"))
+        if tie is not None:
+            raise SongError("melody: it ends on a tie")
         if not any(n for n, _ in notes):
             raise SongError("melody: no notes")
 

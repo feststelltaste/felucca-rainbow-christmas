@@ -1,0 +1,8 @@
+# Alle Jahre wieder (public domain). The tune from the score in its de.wikipedia.org article, moved -2 to fit the keys with the fewest black keys; chords set by tools/midi_song.py, its first bar's chord set by hand.
+title: ALLE JAHRE WIEDER
+title_en: EVERY YEAR AGAIN
+meter: 4/4
+key: C
+bpm: 84
+melody: G4:6 A4:2 G4:4 F4:4 | E4:8 D4:8 | C4:4 D4:2 E4:2 F4:4 E4:4 | D4:12 r:4 | E4:4 G4:4 A4:4 G4:4 | C5:8 B4:4 A4:4 | G4:4 F4:2 E4:2 F4:4 G4:4 | E4:12 r:4
+chords: C | C G7 | C | G7 | C | F | G7 | C

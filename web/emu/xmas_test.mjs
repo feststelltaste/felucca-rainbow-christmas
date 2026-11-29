@@ -38,7 +38,7 @@ const song = () => ex.web_kid_song() & 255, level = () => (ex.web_kid_song() >> 
 const sk = (s, i) => ex.web_kid_song_key(s, i);
 const press = (k) => { ex.web_keys(1 << k); render(140); ex.web_keys(0); render(160); };
 let nsongs = 0;
-while (nsongs < 64 && sk(nsongs, 0) !== 99 && (nsongs === 0 || sk(nsongs, 0) !== sk(0, 0) || sk(nsongs, 1) !== sk(0, 1))) nsongs++;
+nsongs = ex.web_kid_nsongs();
 
 render(1500);
 shot("start");

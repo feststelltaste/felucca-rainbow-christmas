@@ -1,0 +1,8 @@
+# Süßer die Glocken nie klingen (public domain). The tune from the score in its de.wikipedia.org article, moved +2 to fit the keys with the fewest black keys; chords set by tools/midi_song.py.
+title: SÜSSER DIE GLOCKEN
+title_en: SWEETER THE BELLS
+meter: 6/8
+key: G
+bpm: 60
+melody: B4:3 B4:1 B4:2 B4:2 A4:2 B4:2 | D5:6 A4:6 | A4:3 A4:1 A4:2 A4:2 G4:2 A4:2 | B4:8 r:4 | D5:3 D5:1 D5:2 D5:2 B4:2 G4:2 | G5:6 E5:6 | D5:3 E5:1 D5:2 D5:2 C5:2 A4:2 | G4:10 r:2 | A4:3 A4:1 A4:2 B4:2 B4:2 B4:2 | D5:3 C5:1 A4:2 B4:6 | A4:3 A4:1 A4:2 B4:2 B4:2 B4:2 | D5:3 C5:1 A4:2 B4:6 | D5:3 C5:1 B4:2 B4:2 A4:2 G4:2 | G5:6 E5:6 | D5:3 E5:1 D5:2 D5:2 C5:2 A4:2 | G4:10 r:2
+chords: G | D7 | D7 | G | G | C | D7 | G | D7 G | D7 G | D7 G | D7 G | G | C | D7 | G

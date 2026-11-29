@@ -1,13 +1,9 @@
-# O Tannenbaum (Ernst Anschütz, 1824, on a folk tune; public domain). The pitches as in the score in its de.wikipedia.org
-# article (moved -7, as tools/lang/de.py has them), the lengths and chords set here.
+# O Tannenbaum (public domain). The tune from the score in its de.wikipedia.org article, moved -7 to fit the keys with the fewest black keys; chords set by tools/midi_song.py.
 title: O TANNENBAUM
 title_en: O CHRISTMAS TREE
 meter: 3/4
 key: C
 bpm: 96
-pickup: 4
-melody: G3:4 |
-        C4:3 C4:1 C4:4 D4:4 | E4:3 E4:1 E4:6 E4:2 | D4:2 E4:2 F4:6 B3:2 | D4:4 C4:4 G4:4 |
-        G4:3 E4:1 A4:6 G4:2 | G4:3 F4:1 F4:6 F4:2 | F4:3 D4:1 G4:6 F4:2 | F4:3 E4:1 E4:4 G3:4 |
-        C4:3 C4:1 C4:4 D4:4 | E4:3 E4:1 E4:6 E4:2 | D4:2 E4:2 F4:6 B3:2 | D4:4 C4:4
-chords: - | C | C | G7 | G7 C | C | G7 | G7 | G7 C | C | C | G7 | G7 C
+pickup: 2
+melody: G3:2 | C4:3 C4:1 C4:4 D4:4 | E4:3 E4:1 E4:6 E4:2 | D4:2 E4:2 F4:4 B3:4 | D4:4 C4:4 r:2 G4:2 | G4:2 E4:2 A4:6 G4:2 | G4:2 F4:2 F4:6 F4:2 | F4:2 D4:2 G4:6 F4:2 | F4:2 E4:2 E4:4 r:2 G3:2 | C4:3 C4:1 C4:4 D4:4 | E4:3 E4:1 E4:6 E4:2 | D4:2 E4:2 F4:4 B3:4 | D4:4 C4:4 r:2
+chords: - | C | C | G7 | C | F | G7 | G7 | C | C | C | G7 | G7 C
