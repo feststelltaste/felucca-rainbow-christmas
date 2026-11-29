@@ -492,7 +492,9 @@ static struct {
     uint8_t f_tempo;                    /* .. KNOB 1: the speed, in % of the song's own tempo (25 .. 150; 0 read as 100) */
     uint8_t f_sheet;                    /* .. SCL (SEL on the FM-1): the notes as on a sheet of music, not as letters */
     uint8_t f_preview;                  /* .. SEQ: the song plays itself once, to listen to first */
-    uint32_t f_prev_ms, f_prev_on;      /* .. when its step began (0: about to), the keys sounding */
+    uint32_t f_prev_ms, f_prev_on;      /* .. when its step is due (0: at once; each the last one's start plus its
+                                         * length, so no frame's lateness adds up), the keys sounding */
+    uint8_t f_prev_go;                  /* .. its step has started */
     uint32_t f_tempo_ms;                /* .. when KNOB 1 last turned (the screen shows the BPM a while) */
     uint8_t m_seq[8], m_len, m_pos, m_i, m_state, m_on, m_wrong, m_stars;   /* COPY ME: the pattern, its length, the child's place,
                                                                              * the friend's place, the state, a note sounding, wrong
@@ -1906,6 +1908,7 @@ static void kid_preview_stop(void)                             /* SEQ's listenin
         if ((kid.f_prev_on >> k) & 1u)
             kid_sing(k, 0);
     kid.f_prev_on = kid.f_prev_ms = 0;
+    kid.f_prev_go = 0;
     if (kid.f_preview) {
         kid.f_preview = 0;
         kid.f_pos = 0;
@@ -2248,7 +2251,11 @@ static void kid_game(int32_t lo)
                                                                    * the same note twice is heard twice), then the next */
             xs_step_t st;
             uint32_t ms = kid_follow_len_ms(kid.f_pos), k;
-            if (!kid.f_prev_ms) {
+            if (!kid.f_prev_ms)
+                kid.f_prev_ms = now | 1u;
+            if ((int32_t)(now - kid.f_prev_ms) < 0)
+                return;                                           /* (not yet due) */
+            if (!kid.f_prev_go) {
                 if (!kid_step(kid.f_song, kid.f_pos, &st)) {
                     kid_preview_stop();
                     return;
@@ -2257,7 +2264,7 @@ static void kid_game(int32_t lo)
                     if ((st.need >> k) & 1u)
                         kid_sing(k, 1);
                 kid.f_prev_on = st.need;
-                kid.f_prev_ms = now | 1u;
+                kid.f_prev_go = 1;
             }
             if (kid.f_prev_on && now - kid.f_prev_ms >= ms * 9u / 10u) {
                 for (k = 0; k < 27u; k++)
@@ -2265,9 +2272,10 @@ static void kid_game(int32_t lo)
                         kid_sing(k, 0);
                 kid.f_prev_on = 0;
             }
-            if (now - kid.f_prev_ms >= ms) {
+            if (now - kid.f_prev_ms >= ms) {                      /* the next: due where this one ends */
                 kid.f_pos++;
-                kid.f_prev_ms = 0;
+                kid.f_prev_ms += ms;
+                kid.f_prev_go = 0;
             }
             return;
         }
@@ -2489,6 +2497,7 @@ static void kid_input(void)
                     kid.f_preview = 1;
                     kid.f_pos = 0;
                     kid.f_prev_ms = kid.f_prev_on = 0;
+                    kid.f_prev_go = 0;
                     kid.f_done_ms = kid.f_hold_ms = 0;
                 }
 #else

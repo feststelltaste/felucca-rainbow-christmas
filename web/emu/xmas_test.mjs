@@ -79,6 +79,14 @@ check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
   seq(); render(500);
   check("SEQ during it: stops, back at the start", pos() === 0 && p1 > 0 && p0 === 0);
 }
+{                                                                          // SEQ in time: 33 ms frames, no drift
+  ex.web_buttons(1 << 9); render(33); ex.web_buttons(0);
+  const starts = [0]; let t = 0, last = pos();
+  while (t < 60000) { render(33); t += 33; const p = pos(); if (p !== last) { starts.push(t); last = p; if (p === 0) break; } }
+  let want = 0, worst = 0;                                               // (the song's own lengths at its tempo)
+  for (let i = 1; i < starts.length; i++) { want += ex.web_kid_step_ms(song(), i - 1); worst = Math.max(worst, Math.abs(starts[i] - want)); }
+  check(`SEQ: each note starts on time, a frame off at most (worst ${worst} ms over ${starts.length - 1} notes)`, worst <= 40);
+}
 {                                                                          // SCL: the sheet of music, and back
   const scl = () => { ex.web_buttons(1 << 1); render(60); ex.web_buttons(0); render(300); };
   const lines = () => { let n = 0; for (let y = 70; y < 136; y++) n += px(200, y) === rgb(110, 126, 170); return n; };
