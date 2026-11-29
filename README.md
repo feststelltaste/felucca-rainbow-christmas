@@ -1,3 +1,30 @@
+# Christmas mode for the FM-1
+
+A Christmas-song learning game for the M-VAVE FM-1. Twenty public-domain carols, from Stille Nacht to Jingle Bells; four levels
+from one finger on the tune to chords with both hands; a band that plays along; twenty Christmas instruments; and a screen
+that shows the next note, how long to hold it, and the bar as sheet music.
+
+**This is derived work.** It is a fork of [Rainbow mode](https://github.com/joshbartlettband-web/felucca-rainbow) by Josh
+Bartlett, which is itself a fork of [Felucca](https://github.com/hugelton/Felucca) by Leo Kuroshita and Hügelton Instruments.
+Almost everything that makes sound, reads the keys, draws the screen and installs the firmware is theirs; Christmas mode adds
+the game on top. Like both of them, it is GPL-3.0-only ([LICENSE](LICENSE), [LICENSING.md](LICENSING.md)).
+
+- **Language:** German only for now. The screen, the songs' titles and the children's manual are in German, and only the
+  German build (`--lang de`) is tested. The English and other language builds compile, but their Christmas-mode words are
+  not translated yet.
+- **Not yet tried on a real FM-1.** Everything so far has been played and tested in the browser version. Do not install it
+  on an FM-1 you can't do without, least of all on the units sold from autumn 2026 (logo under the display), whose flash
+  chip Felucca's fix was never tried on.
+- **What every control does, the plan, and how songs are added:** [CHRISTMAS.md](CHRISTMAS.md). The children's manual is
+  built as an A4 PDF by `tools/manual/make_manual.py`.
+- The songs are all public domain and read from scores; protected songs are kept out of this repository
+  (`assets/songs-private/` holds your own, and git ignores them).
+
+Building, testing and installing work as for Rainbow mode and Felucca below ([BUILDING.md](BUILDING.md)). With
+`KID_XMAS=0` the firmware is Rainbow mode as it was.
+
+---
+
 # Rainbow mode for the FM-1
 
 A music toy for little hands: this fork of [Felucca](https://github.com/hugelton/Felucca) starts the M-VAVE FM-1 as a toy for

@@ -1,5 +1,12 @@
 # Credits
 
+## Christmas mode
+
+Christmas mode is built on Rainbow mode by Josh Bartlett (<https://github.com/joshbartlettband-web/felucca-rainbow>, GPL-3.0),
+and through it on Felucca (below). Its songs are public domain; their notes were read from the scores and MIDI files in their
+Wikipedia articles and on Wikimedia Commons, each file's first line says which (`assets/songs/`). Its instruments are presets
+of Felucca's engines at the levels Rainbow mode's friends were evened out at.
+
 ## Felucca
 
 Rainbow mode is built on [Felucca](https://github.com/hugelton/Felucca), the multi-engine synthesizer firmware for the M-VAVE FM-1 by
