@@ -261,9 +261,13 @@ check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
 {                                                                          // the same note again: its key dark a moment
   let s1 = 0, i1 = -1;
   for (let s = 0; s < nsongs && i1 < 0; s++)
-    for (let i = 1; sk(s, i) !== 99; i++) if (sk(s, i) === sk(s, i - 1)) { s1 = s; i1 = i; break; }
+    for (let i = 1; sk(s, i) !== 99; i++)                               // (no rest between them: in any language's order)
+      if (sk(s, i) === sk(s, i - 1) && ex.web_kid_step_ms(s, i - 1) === ex.web_kid_note_ms(s, i - 1)) { s1 = s; i1 = i; break; }
   while (song() !== s1) { ex.web_enc(EN.SELECT, 1); render(300); }
-  for (let i = 0; i < i1; i++) { ex.web_keys(1 << sk(s1, i)); render(120); ex.web_keys(0); render(40); }
+  for (let i = 0; i < i1; i++) {                                          // (each key once it is lit: an earlier
+    for (let t = 0; t < 1000 && !((ex.web_lit_keys() >> sk(s1, i)) & 1); t += 20) render(20);   // same key waits dark)
+    ex.web_keys(1 << sk(s1, i)); render(120); ex.web_keys(0); render(40);
+  }
   const k = sk(s1, i1), lit = () => (ex.web_lit_keys() >> k) & 1;
   const dark = lit() === 0;
   render(300);
@@ -288,6 +292,7 @@ check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
   check("PLAY during it: stops, back at the start", pos() === 0 && p1 > 0 && p0 === 0);
 }
 {                                                                          // PLAY in time: 33 ms frames, no drift
+  render(500);                                                           // (the last PLAY's stop settled)
   ex.web_buttons(1 << 10); render(33); ex.web_buttons(0);
   const starts = [0]; let t = 0, last = pos();
   while (t < 60000) { render(33); t += 33; const p = pos(); if (p !== last) { starts.push(t); last = p; if (p === 0) break; } }
@@ -326,7 +331,7 @@ check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
   ex.web_keys(1 << k); render(80);
   const full = barRight();
   check("the right key held: still on that note while its bar runs", pos() === p0);
-  render(250);
+  render(Math.min(250, ex.web_kid_note_ms(song(), p0) / 2));             // (half a short note: a song's order, any language)
   shot("hold");
   const later = barRight();
   check(`..its bar shorter as it is held (${full} -> ${later} px)`, later < full);

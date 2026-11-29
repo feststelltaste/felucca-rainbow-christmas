@@ -24,6 +24,7 @@ there is a chord entry for every bar. Any fault stops the build with the file an
 
 In the table: 2 bytes a note (MIDI note, 0 a rest; length in sixteenths) and 3 bytes a chord change (where it starts,
 in sixteenths from the song's start, 2 bytes; root << 4 | quality, XQ_*)."""
+import os
 import re
 import sys
 from pathlib import Path
@@ -209,7 +210,9 @@ def header(songs):
 PRIVATE = ROOT / "assets" / "songs-private"            # (your own songs: read too, kept out of git, see its README.md)
 
 
-def load(folder, private=None):
+def load(folder, private=None, english=False):
+    """the songs, sorted by the title the toy shows: title (German), or title_en in English (english=True, the
+    build without --lang: its font has no umlauts)"""
     files = sorted(Path(folder).glob("*.txt"))
     if private is None and Path(folder).resolve() == (ROOT / "assets" / "songs").resolve():
         private = PRIVATE
@@ -218,6 +221,9 @@ def load(folder, private=None):
     if not files:
         raise SongError(f"no songs in {folder}")
     songs = [parse(p.read_text(encoding="utf-8"), p.name) for p in files]
+    if english:
+        for s in songs:
+            s["title"], s["title_en"] = s["title_en"], s["title"]
     order = sorted(range(len(songs)), key=lambda i: songs[i]["title"].translate(str.maketrans("ÄÖÜ", "AOU")))
     files, songs = [files[i] for i in order], [songs[i] for i in order]   # (the toy lists them by title, A to Z)
     seen = {}
@@ -238,7 +244,7 @@ def main(argv):
             args.append(a)
     out = Path(args[0]) if args else ROOT / "build" / "gen" / "xmas_songs.h"
     try:
-        songs = load(folder)
+        songs = load(folder, english=os.environ.get("KID_LANG", "en") in ("", "en"))   # (build.py: --lang)
     except SongError as e:
         raise SystemExit(f"gen_songs: {e}")
     out.parent.mkdir(parents=True, exist_ok=True)
