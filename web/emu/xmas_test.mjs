@@ -63,6 +63,22 @@ check("ALGORITHM right: LEVEL 4, no further", level() === 3);
 for (let i = 0; i < 5; i++) { ex.web_enc(EN.ALGO, -1); render(200); }
 check("ALGORITHM left: LEVEL 1, no further", level() === 0 && ex.web_kid_mode() === 5);
 check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
+{                                                                          // SEQ: the song plays itself to listen to
+  const seq = () => { ex.web_buttons(1 << 9); render(60); ex.web_buttons(0); render(100); };
+  const p0 = pos();
+  seq();
+  render(300);
+  const sounding = ex.web_voices(0) > 0;
+  let moved = 0, t = 0;
+  for (; t < 60000 && (pos() !== 0 || moved < 3); t += 100) { const p = pos(); render(100); if (pos() > p) moved++; }
+  shot("listen");
+  check(`SEQ: the song plays by itself, a voice sounding, each step in turn (${moved} steps moved on)`, sounding && moved >= 3);
+  check("..and at its end it stops, back at the start", pos() === 0 && t < 60000);
+  seq(); render(1000);
+  const p1 = pos();
+  seq(); render(500);
+  check("SEQ during it: stops, back at the start", pos() === 0 && p1 > 0 && p0 === 0);
+}
 {                                                                          // SCL: the sheet of music, and back
   const scl = () => { ex.web_buttons(1 << 1); render(60); ex.web_buttons(0); render(300); };
   const lines = () => { let n = 0; for (let y = 70; y < 136; y++) n += px(200, y) === rgb(110, 126, 170); return n; };

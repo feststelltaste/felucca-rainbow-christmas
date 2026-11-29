@@ -491,6 +491,8 @@ static struct {
     uint32_t f_hold_ms;                 /* Christmas mode: since when the right key is held (its bar runs down), 0 not */
     uint8_t f_tempo;                    /* .. KNOB 1: the speed, in % of the song's own tempo (25 .. 150; 0 read as 100) */
     uint8_t f_sheet;                    /* .. SCL (SEL on the FM-1): the notes as on a sheet of music, not as letters */
+    uint8_t f_preview;                  /* .. SEQ: the song plays itself once, to listen to first */
+    uint32_t f_prev_ms, f_prev_on;      /* .. when its step began (0: about to), the keys sounding */
     uint32_t f_tempo_ms;                /* .. when KNOB 1 last turned (the screen shows the BPM a while) */
     uint8_t m_seq[8], m_len, m_pos, m_i, m_state, m_on, m_wrong, m_stars;   /* COPY ME: the pattern, its length, the child's place,
                                                                              * the friend's place, the state, a note sounding, wrong
@@ -1895,8 +1897,25 @@ static void kid_follow_hit(uint32_t now)                       /* FOLLOW: the ri
 #endif
 }
 
+static void kid_sing(uint32_t key, int on);
+
+static void kid_preview_stop(void)                             /* SEQ's listening: its notes off, back at the start */
+{
+    uint32_t k;
+    for (k = 0; k < 27u; k++)
+        if ((kid.f_prev_on >> k) & 1u)
+            kid_sing(k, 0);
+    kid.f_prev_on = kid.f_prev_ms = 0;
+    if (kid.f_preview) {
+        kid.f_preview = 0;
+        kid.f_pos = 0;
+        kid.f_note_ms = fm1_ms;
+    }
+}
+
 static void kid_follow_song(int32_t d)                         /* FOLLOW: the next song (d 1) or the one before (d -1), */
 {                                                              /* from its first note (SEQ, SELECT) */
+    kid_preview_stop();
     kid.f_song = (uint8_t)(((int32_t)kid.f_song + d + (int32_t)KID_NSONGS) % (int32_t)KID_NSONGS);
     kid.f_pos = 0;
     kid.f_done_ms = 0;
@@ -2225,6 +2244,33 @@ static void kid_game(int32_t lo)
             kid.f_note_ms = now;
         }
 #if KID_XMAS
+        if (kid.f_preview) {                                      /* SEQ: each step's keys for its length (a tenth less:
+                                                                   * the same note twice is heard twice), then the next */
+            xs_step_t st;
+            uint32_t ms = kid_follow_len_ms(kid.f_pos), k;
+            if (!kid.f_prev_ms) {
+                if (!kid_step(kid.f_song, kid.f_pos, &st)) {
+                    kid_preview_stop();
+                    return;
+                }
+                for (k = 0; k < 27u; k++)
+                    if ((st.need >> k) & 1u)
+                        kid_sing(k, 1);
+                kid.f_prev_on = st.need;
+                kid.f_prev_ms = now | 1u;
+            }
+            if (kid.f_prev_on && now - kid.f_prev_ms >= ms * 9u / 10u) {
+                for (k = 0; k < 27u; k++)
+                    if ((kid.f_prev_on >> k) & 1u)
+                        kid_sing(k, 0);
+                kid.f_prev_on = 0;
+            }
+            if (now - kid.f_prev_ms >= ms) {
+                kid.f_pos++;
+                kid.f_prev_ms = 0;
+            }
+            return;
+        }
         {                                                         /* the step: its keys, from the FM-1 or a MIDI keyboard
                                                                    * (USB, TRS; the same note in any octave counts) */
             xs_step_t st;
@@ -2434,8 +2480,20 @@ static void kid_input(void)
                 kid_hint(KH_SONG);
                 break;
             }
-            if (kid.mode == KM_FOLLOW && !kw.on) {   /* FOLLOW: the next song */
+            if (kid.mode == KM_FOLLOW && !kw.on) {   /* FOLLOW: the next song (Christmas mode: SELECT does that; SEQ
+                                                   * plays the song to listen to, or stops it) */
+#if KID_XMAS
+                if (kid.f_preview) {
+                    kid_preview_stop();
+                } else {
+                    kid.f_preview = 1;
+                    kid.f_pos = 0;
+                    kid.f_prev_ms = kid.f_prev_on = 0;
+                    kid.f_done_ms = kid.f_hold_ms = 0;
+                }
+#else
                 kid_follow_song(1);
+#endif
                 break;
             }
             if (kw.on) {                          /* WRITE: no beat, then each of them */
@@ -2622,6 +2680,7 @@ static void kid_input(void)
         return;
     } else if (s != 0 && !kw.on && KID_XMAS) {   /* Christmas mode: the level, a step a turn */
         any = 1u;
+        kid_preview_stop();
         kid.f_level = (uint8_t)clamp((int32_t)kid.f_level + (s > 0 ? 1 : -1), 0, 3);
         kid.f_pos = 0;                                            /* (the song again, at the new level) */
         kid.f_done_ms = kid.f_hold_ms = 0;
@@ -4490,6 +4549,12 @@ static uint32_t xm_setup(void)                             /* the screen's words
         }
     }
     xm.level2_s[at] = 0;
+    if (kid.f_preview) {                                   /* SEQ: listening */
+        static const char *const LISTEN = "LISTEN";
+        for (at = 0; LISTEN[at] && at < 20u; at++)
+            xm.level2_s[at] = LISTEN[at];
+        xm.level2_s[at] = 0;
+    }
     if (kid.f_tempo_ms && fm1_ms - kid.f_tempo_ms < 2000u) {   /* KNOB 1 just turned: the tempo, 2 s */
         static const char *const BPM = " BPM";
         uint32_t b = kid_follow_bpm(), d = 100u;
@@ -4549,13 +4614,13 @@ static uint32_t xm_setup(void)                             /* the screen's words
         }
     xm.lit_on = (uint8_t)kid_follow_lit_now(fm1_ms);
     xm.left = -1;
-    if (kid.f_hold_ms && xm.n) {
-        uint32_t ms = kid_follow_len_ms(kid.f_pos), gone = fm1_ms - kid.f_hold_ms, w = xm.len[0] * 4u > 64u ? 64u : xm.len[0] * 4u;
+    if ((kid.f_hold_ms || (kid.f_preview && kid.f_prev_ms)) && xm.n) {   /* held, or listening: the bar runs down */
+        uint32_t ms = kid_follow_len_ms(kid.f_pos), gone = fm1_ms - (kid.f_preview ? kid.f_prev_ms : kid.f_hold_ms), w = xm.len[0] * 4u > 64u ? 64u : xm.len[0] * 4u;
         xm.left = (int16_t)(ms && gone < ms ? w - w * gone / ms : 0u);
     }
     return song * 2654435761u ^ (uint32_t)kid.f_pos * 40503u ^ (uint32_t)kid.f_level << 28 ^ (kid.f_done_ms ? 0x5A5Au : 0u)
            ^ xm.held * 31u ^ (uint32_t)kid.f_blink << 27 ^ (kid.f_tempo_ms ? kid_follow_bpm() * 977u + 1u : 0u)
-           ^ (uint32_t)kid.f_sheet << 26;
+           ^ (uint32_t)kid.f_sheet << 26 ^ (uint32_t)kid.f_preview << 25;
 }
 #endif
 
