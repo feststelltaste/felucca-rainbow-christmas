@@ -51,7 +51,7 @@ check("an unknown chord is refused", refused(GOOD.replace("F G7", "F Gx9"), ["'G
 check("a chord line with a bar missing is refused", refused(GOOD.replace("| C\n", "\n"), ["3 bars", "has 4"]))
 check("chords that do not split a bar evenly are refused",
       refused(GOOD.replace("F G7", "F G7 C7 D Am"), ["bar 3", "evenly"]))
-check("a title over 14 letters is refused", refused(GOOD.replace("TEST", "A VERY LONG TITLE"), ["title"]))
+check("a title over 18 letters is refused", refused(GOOD.replace("TEST", "A MUCH TOO LONG TITLE"), ["title"]))
 check("F#4 and Bb3 read as notes", g.note_number("F#4") == 66 and g.note_number("Bb3") == 58)
 with tempfile.TemporaryDirectory() as tmp:                 # assets/songs-private/: read too, in the A to Z order
     (Path(tmp) / "mine.txt").write_text(GOOD.replace("TEST", "AAA MINE"), encoding="utf-8")

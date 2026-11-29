@@ -4358,7 +4358,7 @@ static uint32_t kid_name_sig(uint32_t now)
 /* ---------------------------------------------------------------- Christmas mode's screen (CHRISTMAS.md) */
 /* FOLLOW without the friends: the song's name and the level; the instrument at the left, the note to play big in the
  * middle, the two after it at its right, each with its length under it twice: as a note (whole, half, quarter, eighth, sixteenth, dotted) and, for a
- * child, as a bar in the note's colour, longer the longer it is held, a gap at each beat; how far the song has come; and
+ * child, as a bar in the note's colour, longer the longer it is held; how far the song has come; and
  * the 27 keys (F3 .. G5) with the next one lit and the held ones pressed */
 #define XM_BG    RGB(14, 22, 46)
 #define XM_GOLD  RGB(244, 200, 84)
@@ -4510,8 +4510,6 @@ static uint16_t xm_px(int32_t x, int32_t y)
         w = i && w > 28 ? 28 : w > 64 ? 64 : w;
         x0 = XM_CX[i] - w / 2;
         if (y >= XM_LEN_Y && y < XM_LEN_Y + XM_LEN_H && x >= x0 && x < x0 + w) {
-            if ((x - x0) % (4 * step) == 4 * step - 1 && x - x0 < w - 1)
-                return XM_BG;                              /* (a gap at each beat) */
             if (!i && xm.left >= 0 && x - x0 >= xm.left)   /* held: run down from the right, its outline stays */
                 return y == XM_LEN_Y || y == XM_LEN_Y + XM_LEN_H - 1 || x == x0 + w - 1 ? kid_mix(xm.col[0], XM_BG, 90u) : XM_BG;
             return i ? kid_mix(xm.col[i], XM_BG, 60u) : xm.col[i];

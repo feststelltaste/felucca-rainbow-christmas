@@ -9,7 +9,7 @@ With the default folder, assets/songs-private/ is read too: songs of your own th
 A song is a text file of `key: value` lines; a line that starts with a space carries on the one before, and `#` starts
 a comment (at the start of a line, or after a space).
 
-  title: STILLE NACHT          what the screen shows (14 letters at most)
+  title: STILLE NACHT          what the screen shows (18 letters at most)
   title_en: SILENT NIGHT
   meter: 6/8                   2/4 3/4 4/4 6/8 9/8 12/8 ...
   key: C
@@ -29,7 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 KEY_LO, KEY_HI = 53, 79                     # F3 .. G5: the FM-1's 27 keys at OCT 0 (kid.c: key k plays MIDI 53 + k)
-TITLE_MAX = 14                              # the band's width in the toy's font (as gen_kid_lang.py's songs)
+TITLE_MAX = 18                              # the title line at scale 2: 18 letters fit the screen's 240 px
 LETTER = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11, "H": 11}
 # chord qualities: name, symbol suffix, pitch classes above the root
 QUALITIES = [("MAJ", "", (0, 4, 7)), ("MIN", "m", (0, 3, 7)), ("SEVEN", "7", (0, 4, 7, 10)),

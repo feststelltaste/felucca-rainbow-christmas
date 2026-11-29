@@ -11,7 +11,7 @@ Eine Datei pro Lied, Endung `.txt`, im selben Format wie in `assets/songs/` (Bei
 in `tools/gen_songs.py`):
 
 ```
-title: MEIN LIED              # höchstens 14 Zeichen, Großbuchstaben
+title: MEIN LIED              # höchstens 18 Zeichen, Großbuchstaben
 title_en: MY SONG
 meter: 4/4
 key: C
