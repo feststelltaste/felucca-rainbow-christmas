@@ -126,8 +126,15 @@ static void midi_play(track_t *t, uint32_t ch, uint32_t note, uint32_t vel)
     }
 }
 
+/* the notes that came in (USB, TRS), for Christmas mode's game (kid.c): pressed since kid.c last looked, and held */
+static uint32_t midi_in_down[4], midi_in_held[4];
+
 static void midi_note_event(uint32_t ch, uint32_t note, uint32_t vel)
 {
+    if (vel)
+        midi_in_down[note >> 5] |= 1u << (note & 31u), midi_in_held[note >> 5] |= 1u << (note & 31u);
+    else
+        midi_in_held[note >> 5] &= ~(1u << (note & 31u));
     midi_channel_t *c = midi_channel(ch);
     uint32_t id = midi_notes[ch][note] & 0x7Fu;
     if (vel) {

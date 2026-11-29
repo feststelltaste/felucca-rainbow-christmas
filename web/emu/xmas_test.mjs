@@ -63,6 +63,17 @@ check("ALGORITHM right: LEVEL 4, no further", level() === 3);
 for (let i = 0; i < 5; i++) { ex.web_enc(EN.ALGO, -1); render(200); }
 check("ALGORITHM left: LEVEL 1, no further", level() === 0 && ex.web_kid_mode() === 5);
 check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
+{                                                                          // a MIDI keyboard (USB, TRS)
+  const s0 = song(), want = sk(s0, pos()) + 53, other = want >= 60 ? want - 24 : want + 24;
+  const midi = (n, v) => { ex.web_midi(v ? 0x90 : 0x80, n, v); render(160); };
+  const p0 = pos();
+  midi(want + 1, 100); midi(want + 1, 0);                                  // (a half step off: never the same note)
+  check("MIDI: a wrong note changes nothing", pos() === p0);
+  midi(other, 100);
+  midi(other, 0);
+  check(`MIDI: the note two octaves away (${other} for ${want}) counts as the right one`, pos() === p0 + 1);
+  ex.web_enc(EN.SELECT, 1); render(300); ex.web_enc(EN.SELECT, -1); render(300);   // (back to the song's start)
+}
 for (let s = 0; s < nsongs; s++) {
   if (song() !== s) { ex.web_enc(EN.SELECT, 1); render(300); }
   let lit = true, n = 0;

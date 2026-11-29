@@ -1687,6 +1687,18 @@ static uint32_t kid_song_key(uint32_t song_i, uint32_t i)       /* note i of a s
 static const char *kid_song_name(uint32_t song_i) { return XS_SONGS[song_i % XS_NSONGS].title; }
 #endif
 
+static void kid_win(uint32_t big);
+
+static void kid_follow_hit(uint32_t now)                       /* FOLLOW: the right note, the next one; the whole song: */
+{                                                              /* a party */
+    kid.f_pos++;
+    if (!kid_song_note(kid.f_song, kid.f_pos)) {
+        kid.f_done_ms = now | 1u;
+        kid.party_ms = now | 1u;
+        kid_win(1);
+    }
+}
+
 static void kid_follow_song(int32_t d)                         /* FOLLOW: the next song (d 1) or the one before (d -1), */
 {                                                              /* from its first note (SEQ, SELECT) */
     kid.f_song = (uint8_t)(((int32_t)kid.f_song + d + (int32_t)KID_NSONGS) % (int32_t)KID_NSONGS);
@@ -2013,15 +2025,20 @@ static void kid_game(int32_t lo)
             kid.f_pos = 0;
             kid.st_n = 0;
         }
-        if (lo >= 0 && !kid.f_done_ms && 53u + (uint32_t)lo == kid_song_note(kid.f_song, kid.f_pos)) {   /* (by MIDI
+        if (lo >= 0 && !kid.f_done_ms && 53u + (uint32_t)lo == kid_song_note(kid.f_song, kid.f_pos))   /* (by MIDI
                                                                    * note: key lo at OCT 0 plays 53 + lo) */
-            kid.f_pos++;
-            if (!kid_song_note(kid.f_song, kid.f_pos)) {          /* the whole song: a party */
-                kid.f_done_ms = now | 1u;
-                kid.party_ms = now | 1u;
-                kid_win(1);
-            }
+            kid_follow_hit(now);
+#if KID_XMAS
+        {                                                         /* a MIDI keyboard's notes (USB, TRS): the same note in
+                                                                   * any octave counts (CHRISTMAS.md) */
+            uint32_t w, b;
+            for (w = 0; w < 4u; w++)
+                for (b = 0; b < 32u; b++)
+                    if (((midi_in_down[w] >> b) & 1u) && !kid.f_done_ms && kid_song_note(kid.f_song, kid.f_pos) &&
+                        (w * 32u + b) % 12u == kid_song_note(kid.f_song, kid.f_pos) % 12u)
+                        kid_follow_hit(now);
         }
+#endif
     } else if (kid.mode == KM_CHORDS) {
         uint32_t held = fm1_in.notes & 0x7FFFFFFu, want, beat = kid.c_beat && song.playing;
         if (beat && (trk[1].seq_idx / 16u) % KID_LESSON_LEN != kid.c_pos) {   /* with the beat: a bar a chord */
@@ -2330,6 +2347,7 @@ static void kid_input(void)
         }
         kid_game(lo);
     }
+    midi_in_down[0] = midi_in_down[1] = midi_in_down[2] = midi_in_down[3] = 0;   /* (the MIDI notes: looked at) */
     if ((s = KID_PRESET_TURN()) != 0 && kid.vol_open) {   /* HOME held 1 s: the grown-ups' LOOK-ALIKES */
         any = 1u;
         kid_look_set(s < 0);
@@ -4103,6 +4121,15 @@ static uint32_t xm_setup(void)                             /* the screen's words
     }
     xm_center(&xm.after, xm.after_s, 2, 114);
     xm.held = fm1_in.notes & 0x7FFFFFFu;
+    for (i = 0; i < 128u; i++)                             /* a MIDI keyboard's held notes, moved onto the 27 keys */
+        if ((midi_in_held[i >> 5] >> (i & 31u)) & 1u) {
+            uint32_t m = i;
+            while (m < 53u)
+                m += 12u;
+            while (m > 79u)
+                m -= 12u;
+            xm.held |= 1u << (m - 53u);
+        }
     return song * 2654435761u ^ (uint32_t)kid.f_pos * 40503u ^ (uint32_t)kid.f_level << 28 ^ (kid.f_done_ms ? 0x5A5Au : 0u)
            ^ xm.held * 31u;
 }
