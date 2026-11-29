@@ -162,7 +162,7 @@ Bildschirm zuerst.
      ohne die Chip-Korrektur speichert es nichts mehr und nimmt keine Updates mehr an. Joshs früher angepinnter Stand
      `2539ec9` und jede ältere Felucca- oder Rainbow-Version sind deshalb tabu. M-VAVEs Original-Firmware kennt den
      Chip.
-   - 29.11.2026: der deutsche Weihnachtsmodus (`2a235c1`, Paket `77919049…`) ist auf ein FM-1 von 2026
+   - 29.11.2026: der deutsche Weihnachtsmodus (`4825ead`, Paket `77919049…`) ist auf ein FM-1 von 2026
      aufgespielt und läuft. Noch offen: der Rückweg zur Original-Firmware auf diesem Gerät.
 
 Sprache: Deutsch (`--lang de`) und Englisch (der Build ohne `--lang`), jede als eigene Datei. Der englische Build
