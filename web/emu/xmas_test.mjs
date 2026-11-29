@@ -63,6 +63,21 @@ check("ALGORITHM right: LEVEL 4, no further", level() === 3);
 for (let i = 0; i < 5; i++) { ex.web_enc(EN.ALGO, -1); render(200); }
 check("ALGORITHM left: LEVEL 1, no further", level() === 0 && ex.web_kid_mode() === 5);
 check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
+{                                                                          // CHORDS with the band: it plays the tune
+  while (song() !== 0) { ex.web_enc(EN.SELECT, 1); render(300); }
+  for (let i = 0; i < 3; i++) { ex.web_enc(EN.ALGO, 1); render(200); }    // (LEVEL 4: CHORDS)
+  ex.web_buttons(1 << 9); render(60); ex.web_buttons(0); render(100);      // (SEQ: the band on, strings)
+  const m = ex.web_kid_step(0, 0) & 0x7FFFFFF;
+  ex.web_keys(m); render(100);
+  const notes = new Set(); let pad = 0;
+  for (let t = 0; t < 2500; t += 50) { render(50); const b = ex.web_kid_band_note(); if (b & 255) notes.add(b & 255); pad |= b >> 8; }
+  ex.web_keys(0); render(200);
+  check(`CHORDS with SEQ's band: a chord played, the band plays the tune over it (notes ${[...notes].join(" ")}), no chord of its own`,
+        notes.size >= 2 && pad === 0);
+  for (let i = 0; i < 6; i++) { ex.web_buttons(1 << 9); render(60); ex.web_buttons(0); render(60); }   // (round to off)
+  for (let i = 0; i < 3; i++) { ex.web_enc(EN.ALGO, -1); render(200); }
+  render(2000);
+}
 {                                                                          // KNOB 2: the band softer or louder
   ex.web_buttons(1 << 9); render(60); ex.web_buttons(0); render(100);       // (SEQ: the band on, strings)
   const l0 = ex.web_trk_p(2, 0);

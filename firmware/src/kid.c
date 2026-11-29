@@ -499,6 +499,9 @@ static struct {
                                          * (0 .. 127) */
     uint8_t f_fx, f_chor0;              /* .. FX: 0 none, 1 echo, 2 chorus, 3 both; the instrument's own chorus */
     int8_t f_bandvol;                   /* .. KNOB 2: the band's level, -5 .. 5 (4 a step, about 1.5 dB) */
+    uint32_t f_mel_t0, f_mel_from, f_mel_to, f_mel_next, f_mel_note;   /* .. CHORDS with the band: it plays the tune, from
+                                         * the song's sixteenth from (at the time t0, ms) up to to; the next sixteenth
+                                         * to look at; the note sounding (0 none) */
     int8_t f_oct;                       /* .. OCT- / OCT+: the instrument an octave or two down or up (-2 .. 2) */
     uint8_t f_click;                    /* .. ENV: the metronome, a click a beat at the tempo played */
     uint32_t f_click_t0, f_click_n, f_click_on;   /* .. its time 0, the last beat it clicked (+1), the drum sounding */
@@ -2070,8 +2073,13 @@ static void kid_band_levels(void)                               /* the band unde
     trk[1].p[P_LEVEL] = (int16_t)clamp(trk[0].p[P_LEVEL] - 16 + 4 * kid.f_bandvol, 0, 127);
 }
 
-static void kid_band_chord(uint32_t c)                          /* the band's chord (XQ_NONE: silence) */
+static void kid_band_melody_stop(void);
+static void kid_band_melody_start(uint32_t from, uint32_t to, uint32_t t0);
+
+static void kid_band_chord(uint32_t c)                          /* the band's chord (XQ_NONE: silence, its tune too) */
 {
+    if (c == XQ_NONE)
+        kid_band_melody_stop();
     uint32_t want = 0, k, r = c >> 4;
     uint8_t pcs[4];
     if (kid.f_accomp == 6u && c != XQ_NONE && kid.f_band_fr != kid.f_inst) {   /* (its own sound, and PRESETS turned: */
@@ -2183,6 +2191,7 @@ static void kid_perf_stop(void)
     kid.f_tick = 0;
     kid.f_perf = 0;
     kid_band_chord(XQ_NONE);
+    kid_band_melody_stop();
     if (!kid.f_perf_band)
         kid_band_set(0);                                        /* (the band was off before: off again) */
     kid.f_pos = 0;
@@ -2203,6 +2212,8 @@ static void kid_perf_start(void)
     kid.f_n16 = (uint32_t)-(int32_t)x->bar;
     kid.f_note_ms = fm1_ms;
     kid.f_perf_ms = fm1_ms | 1u;
+    if (kid.f_level == 3u)
+        kid_band_melody_start(0, xs_end(x), kid.f_t0);        /* (CHORDS: the band plays the tune) */
     trk[3].p[P_MUTE] = 0;
 }
 
@@ -2220,8 +2231,8 @@ static void kid_perf_step(int32_t n)                            /* the show's si
         return;
     }
     c = xs_chord_at(x, (uint32_t)n, &cs, &ce);
-    if (cs == (uint32_t)n || n == 0)
-        kid_band_chord(c);
+    if ((cs == (uint32_t)n || n == 0) && kid.f_level != 3u)
+        kid_band_chord(c);                                      /* (CHORDS: the band plays the tune instead) */
 }
 
 static void kid_perf_frame(uint32_t now)                        /* the show, each frame: its time, the band, the step */
@@ -2232,6 +2243,8 @@ static void kid_perf_frame(uint32_t now)                        /* the show, eac
     xs_step_t sn;
     if ((int32_t)(now - kid.f_t0) >= 0 && (now - kid.f_t0) * 1000u / us >= end) {   /* the end: round again */
         kid.f_t0 += end * us / 1000u;
+        if (kid.f_level == 3u)
+            kid_band_melody_start(0, end, kid.f_t0);
         kid.f_n16 = 0;
         kid.f_pos = 0;
         kid.f_note_ms = now;
@@ -2245,6 +2258,49 @@ static void kid_perf_frame(uint32_t now)                        /* the show, eac
         kid.f_pos++;
         kid.f_note_ms = now;
     }
+}
+
+/* SEQ's band at CHORDS (LEVEL 4): the child plays the chords, the band the tune, in its sound on track 3, the song's
+ * notes from one sixteenth to another at the tempo played: the chord's stretch when it is played (practice), the
+ * whole song in time (listening: a chord's stretch at a time; the show: all of it) */
+static void kid_band_melody_stop(void)
+{
+    if (kid.f_mel_note)
+        kid_band(&trk[2], kid.f_mel_note, 0);
+    kid.f_mel_note = 0;
+    kid.f_mel_to = 0;
+}
+
+static void kid_band_melody_start(uint32_t from, uint32_t to, uint32_t t0)
+{
+    kid_band_melody_stop();
+    kid.f_mel_t0 = t0;
+    kid.f_mel_from = kid.f_mel_next = from;
+    kid.f_mel_to = to;
+}
+
+static void kid_band_melody_frame(uint32_t now)
+{
+    const xs_song_t *x = &XS_SONGS[kid.f_song % XS_NSONGS];
+    uint32_t t16, j, t = 0, on = 0, end = 0;
+    if (!kid.f_mel_to || (int32_t)(now - kid.f_mel_t0) < 0)
+        return;
+    t16 = kid.f_mel_from + (now - kid.f_mel_t0) * 1000u / kid_us16();
+    for (j = 0; j < x->n_notes && t <= t16; t += x->notes[2u * j + 1u], j++)   /* the note that starts by now and */
+        if (t >= kid.f_mel_next && t < kid.f_mel_to) {                          /* was not played yet (the latest) */
+            on = x->notes[2u * j];
+            end = t + x->notes[2u * j + 1u];
+        }
+    if (kid.f_mel_note && (on || t16 >= kid.f_mel_to)) {        /* (the last note off: a new one, or the stretch over) */
+        kid_band(&trk[2], kid.f_mel_note, 0);
+        kid.f_mel_note = 0;
+    }
+    if (on)
+        kid_band(&trk[2], kid.f_mel_note = on, 90u);
+    (void)end;
+    kid.f_mel_next = t16 + 1u;
+    if (t16 >= kid.f_mel_to)
+        kid.f_mel_to = 0;
 }
 
 static void kid_click(uint32_t now)                             /* ENV: the metronome, a beat at a time on the DRUM */
@@ -2327,6 +2383,8 @@ static void kid_follow_hit(uint32_t now)                       /* FOLLOW: the ri
     xs_step_t st;
     if (kid.f_accomp && kid.f_level <= 1u && kid_step(kid.f_song, kid.f_pos, &st) && st.chord != kid.f_acc_chord)
         kid_band_chord(st.chord);                              /* SEQ: the band plays the chord there */
+    if (kid.f_accomp && kid.f_level == 3u && kid_step(kid.f_song, kid.f_pos, &st))
+        kid_band_melody_start(st.at, (uint32_t)st.at + st.len, now);   /* (CHORDS: the tune over the chord) */
     kid.f_hold_ms = now | 1u;
 #else
     kid_follow_next(now);
@@ -2697,6 +2755,7 @@ static void kid_game(int32_t lo)
     } else if (kid.mode == KM_FOLLOW) {
 #if KID_XMAS
         kid_click(now);
+        kid_band_melody_frame(now);
 #endif
         if (kid.f_done_ms && now - kid.f_done_ms > 3000u) {      /* the song again from the start */
             kid.f_done_ms = 0;
@@ -2733,6 +2792,8 @@ static void kid_game(int32_t lo)
                 }
                 if (kid.f_accomp && kid.f_level <= 1u && st.chord != kid.f_acc_chord)
                     kid_band_chord(st.chord);                     /* (SEQ's band plays along) */
+                if (kid.f_accomp && kid.f_level == 3u)            /* (CHORDS: the band the tune over the chord) */
+                    kid_band_melody_start(st.at, (uint32_t)st.at + st.len, kid.f_prev_ms);
                 kid.f_prev_go = 1;
             }
             if (kid.f_prev_on && now - kid.f_prev_ms >= ms * 9u / 10u) {

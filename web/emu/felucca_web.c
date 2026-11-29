@@ -533,6 +533,7 @@ EXPORT uint32_t web_kid_fx_p(void) { return (uint32_t)trk[0].p[P_REV] | (uint32_
 EXPORT uint32_t web_kid_click(void) { return kid.f_click_n | (uint32_t)(uint8_t)kid.f_oct << 24; }   /* (xmas_test.mjs: beats clicked, the octave) */
 EXPORT uint32_t web_kid_p(uint32_t i) { return (uint32_t)(uint16_t)trk[0].p[i % P_COUNT]; }   /* (xmas_test.mjs: a parameter of the instrument's track) */
 EXPORT uint32_t web_trk_p(uint32_t t, uint32_t i) { return (uint32_t)(uint16_t)trk[t % NTRK].p[i % P_COUNT]; }   /* (xmas_test.mjs) */
+EXPORT uint32_t web_kid_band_note(void) { return kid.f_mel_note | (uint32_t)kid.f_pad << 8; }   /* (xmas_test.mjs: the band's tune note, its chord) */
 EXPORT uint32_t web_kid_nsongs(void) { return KID_NSONGS; }                       /* (xmas_test.mjs: how many songs) */
 EXPORT uint32_t web_kid_mode(void) { return kid.mode; }                             /* (xmas_test.mjs: FOLLOW at power-up) */
 EXPORT uint32_t web_kid_song(void) { return kid.f_song | (uint32_t)kid.f_level << 8 | (uint32_t)kid.f_pos << 16; }   /* (xmas_test.mjs:
