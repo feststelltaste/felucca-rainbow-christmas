@@ -35,6 +35,8 @@ chords: - | C | F G7 | C
 
 songs = g.load(g.ROOT / "assets" / "songs")
 check(f"assets/songs: {len(songs)} songs read", len(songs) >= 3)
+titles = [s["title"].translate(str.maketrans("ÄÖÜ", "AOU")) for s in songs]
+check("in the order the toy lists them: by title, A to Z", titles == sorted(titles))
 check("4/4, 3/4 and 6/8 among them", {"4/4", "3/4", "6/8"} <= {f"{s['num']}/{s['den']}" for s in songs})
 s = g.parse(GOOD)
 check("a pickup: the first bar 4, the last bar 8 (3/4)", s["pickup"] == 4 and s["notes"][-1] == (67, 8))

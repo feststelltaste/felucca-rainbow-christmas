@@ -158,3 +158,17 @@ Sprache: erst Deutsch (`--lang de`). Englisch kommt später dazu; die Lieder hab
 Bekannte Altfehler (schon in `ea66197`, nicht vom Christmas mode): `tests/run_tests.sh` meldet
 `fm1_alnk0_irq` 25 % über dem Budget in `tests/target_budget.txt`, und `emu_test.mjs` findet den Emulator
 ab dem ersten Sample anders als den nativen Build (hier gcc 13 statt clang). Beide stehen noch offen.
+
+## Anleitung (PDF)
+
+Zu jedem Meilenstein gibt es eine kindgerechte Anleitung in DIN A4. Die Bilder kommen aus dem deutschen Browser-Build:
+
+```
+KID_LANG=de python3 -c "import sys; sys.path.insert(0, 'tools'); import build; build.generate()"
+python3 tools/gen_kid_lang.py de build/gen/kid_lang.c
+EMU_PREVIEW=0 EMU_CFLAGS=-DKID_LANG=1 sh web/emu/build.sh
+python3 tools/manual/make_manual.py          # -> build/manual/Anleitung-Weihnachtsmodus.pdf
+```
+
+Der Text steht in `tools/manual/anleitung.html`, die Bildschirmfotos macht `tools/manual/shots.mjs`, das PDF druckt
+Chrome oder Edge ohne Fenster.

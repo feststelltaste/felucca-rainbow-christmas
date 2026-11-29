@@ -193,6 +193,8 @@ def load(folder):
     if not files:
         raise SongError(f"no songs in {folder}")
     songs = [parse(p.read_text(encoding="utf-8"), p.name) for p in files]
+    order = sorted(range(len(songs)), key=lambda i: songs[i]["title"].translate(str.maketrans("ÄÖÜ", "AOU")))
+    files, songs = [files[i] for i in order], [songs[i] for i in order]   # (the toy lists them by title, A to Z)
     seen = {}
     for p, s in zip(files, songs):
         if s["title"] in seen:

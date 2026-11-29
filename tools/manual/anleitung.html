@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Weihnachtslieder spielen – Anleitung</title>
+<style>
+  @page { size: A4; margin: 14mm 14mm 14mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #1d2340; font-size: 11.5pt; line-height: 1.4;
+         margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 2mm; color: #b3261e; letter-spacing: 0.5px; }
+  h1 small { display: block; font-size: 12pt; color: #4a5275; font-weight: normal; letter-spacing: 0; margin-top: 1mm; }
+  h2 { font-size: 15pt; margin: 6mm 0 2mm; color: #1f6f4a; border-bottom: 2px solid #f0c454; padding-bottom: 1mm; }
+  p { margin: 1.5mm 0; }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  .row { display: flex; gap: 6mm; align-items: flex-start; }
+  .shot { width: 62mm; flex: none; text-align: center; }
+  .shot img { width: 62mm; height: 62mm; image-rendering: pixelated; border-radius: 3mm; border: 1px solid #c8cde0; }
+  .shot.s { width: 40mm; }
+  .shot.s img { width: 40mm; height: 40mm; }
+  .cap { font-size: 9pt; color: #4a5275; margin-top: 1mm; }
+  ol.parts { margin: 0; padding-left: 6mm; }
+  ol.parts li { margin: 1mm 0; }
+  table { border-collapse: collapse; width: 100%; margin-top: 2mm; }
+  td { padding: 1.6mm 2mm; vertical-align: top; border-bottom: 1px solid #e2e5f0; }
+  td.k { width: 32mm; font-weight: bold; white-space: nowrap; }
+  .knob { display: inline-block; background: #1d2340; color: #fff; border-radius: 2mm; padding: 0.3mm 2mm; font-size: 10pt; }
+  .tip { background: #fff6dc; border-left: 4px solid #f0c454; padding: 2mm 3mm; margin: 3mm 0; border-radius: 1mm; }
+  .levels { display: flex; gap: 3mm; }
+  .levels > div { flex: 1; text-align: center; font-size: 9.5pt; }
+  .levels img { width: 100%; image-rendering: pixelated; border-radius: 2mm; border: 1px solid #c8cde0; }
+  .levels b { display: block; margin-top: 1mm; color: #b3261e; }
+  .grown { font-size: 10pt; }
+  .foot { font-size: 8.5pt; color: #7a809a; margin-top: 4mm; }
+</style>
+</head>
+<body>
+
+<div class="page">
+<h1>Weihnachtslieder spielen <small>Anleitung für den Weihnachtsmodus auf dem FM-1 · Stand @DATE@</small></h1>
+
+<div class="row">
+  <div class="shot"><img src="start.png"><div class="cap">So sieht es nach dem Einschalten aus.</div></div>
+  <div>
+    <p>Schalte das FM-1 ein. Das Spiel ist sofort da. Oben steht, welches Lied du spielst.</p>
+    <ol class="parts">
+      <li><b>Liedname</b> ganz oben.</li>
+      <li><b>Stufe</b> darunter: wie schwer es ist (1 bis 4).</li>
+      <li><b>Glocke</b> links: das Instrument.</li>
+      <li><b>Der große Buchstabe</b> in der Mitte ist der Ton, den du jetzt spielst.</li>
+      <li><b>Die kleinen Buchstaben</b> rechts kommen danach.</li>
+      <li><b>Der Balken</b> unter dem Ton zeigt, wie lange du die Taste hältst. Langer Balken: lange halten.</li>
+      <li><b>Die Tasten</b> unten: Die bunte Taste ist die, die du drückst.</li>
+    </ol>
+  </div>
+</div>
+
+<h2>So spielst du</h2>
+<div class="row">
+  <div class="shot"><img src="hold.png"><div class="cap">Gehalten: Der Balken läuft ab.</div></div>
+  <div>
+    <p><b>1.</b> Schau, welche Taste leuchtet, und drück sie.</p>
+    <p><b>2.</b> Halte die Taste gedrückt. Der Balken unter dem Ton wird kürzer. Wenn er leer ist, kommt der nächste Ton.
+       Du kannst auch früher loslassen.</p>
+    <p><b>3.</b> Eine falsche Taste macht nichts kaputt. Das Lied wartet einfach auf dich.</p>
+    <p><b>4.</b> Am Ende steht <b>JA!</b> und das FM-1 jubelt. Dann geht das Lied von vorn los.</p>
+    <div class="tip">Tipp: Drück zuerst <span class="knob">SEQ</span>. Dann spielt das FM-1 dir das Lied einmal vor, und die
+      Tasten leuchten mit. So weißt du, wie es klingt.</div>
+  </div>
+</div>
+
+<div class="row" style="margin-top:3mm">
+  <div class="shot s"><img src="done.png"><div class="cap">Geschafft!</div></div>
+  <div class="shot s"><img src="listen.png"><div class="cap">SEQ: HÖR ZU</div></div>
+  <div class="shot s"><img src="tempo.png"><div class="cap">KNOB 1: langsamer</div></div>
+</div>
+</div>
+
+<div class="page">
+<h2>Die Knöpfe</h2>
+<table>
+  <tr><td class="k"><span class="knob">SELECT</span></td><td>Ein anderes Lied. Nach rechts: das nächste. Nach links: das davor.</td></tr>
+  <tr><td class="k"><span class="knob">ALGORITHM</span></td><td>Die Stufe, von 1 (leicht) bis 4 (schwer). Das Lied fängt dann von vorn an.</td></tr>
+  <tr><td class="k"><span class="knob">KNOB 1</span></td><td>Schneller oder langsamer. Beim Drehen steht oben, wie schnell es ist (BPM: Schläge pro Minute).</td></tr>
+  <tr><td class="k"><span class="knob">SEQ</span></td><td>Das Lied vorspielen lassen. Nochmal drücken: aufhören.</td></tr>
+  <tr><td class="k"><span class="knob">SEL</span> (SCL)</td><td>Buchstaben oder Noten. Mit Noten siehst du das Lied wie auf einem Notenblatt.</td></tr>
+  <tr><td class="k"><span class="knob">ARP</span></td><td>Die Taste blinkt im Takt: so lange an, wie der Ton dauert. Nochmal drücken: aus. Oben rechts zeigt ein Punkt, dass es an ist.</td></tr>
+  <tr><td class="k"><span class="knob">PRESETS</span></td><td>Ein anderer Klang. (Bald gibt es hier die Weihnachtsinstrumente.)</td></tr>
+  <tr><td class="k"><span class="knob">MASTER</span></td><td>Lauter oder leiser.</td></tr>
+</table>
+
+<h2>Die vier Stufen</h2>
+<div class="levels">
+  <div><img src="start.png"><b>Stufe 1</b>Eine Taste: die Melodie.</div>
+  <div><img src="level2.png"><b>Stufe 2</b>Zwei Tasten: Melodie und der tiefe Ton dazu.</div>
+  <div><img src="level3.png"><b>Stufe 3</b>Links ein Akkord, rechts die Melodie.</div>
+  <div><img src="level4.png"><b>Stufe 4</b>Nur Akkorde, mit beiden Händen.</div>
+</div>
+<p style="margin-top:2mm">Ab Stufe 2 drückst du alle bunten Tasten zusammen. Oben steht dann auch, wie der Akkord heißt,
+   zum Beispiel <b>G SEPTIME</b>.</p>
+
+<h2>Spielen vom Notenblatt</h2>
+<div class="row">
+  <div class="shot s"><img src="sheet.png"><div class="cap">Stufe 1 mit Noten</div></div>
+  <div class="shot s"><img src="sheet_level4.png"><div class="cap">Stufe 4 mit Noten</div></div>
+  <div>
+    <p>Drück <span class="knob">SEL</span>. Jetzt siehst du einen Takt mit echten Noten. Die bunte Note spielst du gerade.
+       Gespielte Noten werden blass. Ist der Takt fertig, kommt der nächste.</p>
+    <p>Eine leere Note ist lang (halbe oder ganze Note), eine Note mit Fähnchen ist kurz (Achtel).</p>
+  </div>
+</div>
+</div>
+
+<div class="page grown">
+<h2>Für Erwachsene</h2>
+<p><b>Lieder:</b> @SONGS@</p>
+<p><b>MIDI-Keyboard:</b> Ein Keyboard per USB (oder TRS-MIDI) spielt mit. Dabei zählt der richtige Ton in jeder Oktave.
+   In der Browser-Version geht das über Web MIDI in Chrome oder Edge.</p>
+<p><b>Zurück zum normalen Felucca:</b> HOME und SAVE zusammen 3 Sekunden halten. Nach dem nächsten Einschalten ist der
+   Weihnachtsmodus wieder da.</p>
+<p><b>Lautstärke begrenzen:</b> HOME 1 Sekunde halten, dann OCT− / OCT+.</p>
+<p><b>Ausprobieren ohne Gerät:</b> Die Browser-Version läuft auf dem Computer. Tasten auf dem Bildschirm oder die
+   Computertastatur: ↑ ↓ wählt das Lied, ← → die Stufe.</p>
+<div class="tip">Das Aufspielen auf ein FM-1 ist im Moment noch nicht vorgesehen. Bei FM-1 mit dem Logo unter dem
+   Display (ab Herbst 2026) ist der neue Speicherchip noch nicht auf echter Hardware getestet.</div>
+<p class="foot">Weihnachtsmodus: ein Fork von Rainbow mode (Josh Bartlett) und Felucca (Leo Kuroshita, Hügelton
+   Instruments), GPL-3.0. Die Lieder sind gemeinfrei. Erstellt am @DATE@ aus Stand @COMMIT@.</p>
+</div>
+
+</body>
+</html>
