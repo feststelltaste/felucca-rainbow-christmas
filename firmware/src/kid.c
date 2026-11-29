@@ -486,6 +486,9 @@ static struct {
     uint32_t g_ms, g_yes_ms, g_try_ms;
     uint8_t f_song, f_level;            /* FOLLOW: the song; Christmas mode's level (0 .. 3: LEVEL 1 .. 4) */
     uint16_t f_pos;                     /* FOLLOW: the note the child is on */
+    uint8_t f_blink;                    /* Christmas mode (ARP): the next key blinks as long as its note is held */
+    uint32_t f_note_ms;                 /* .. since when the note is the next one (the blink's start) */
+    uint32_t f_hold_ms;                 /* Christmas mode: since when the right key is held (its bar runs down), 0 not */
     uint8_t m_seq[8], m_len, m_pos, m_i, m_state, m_on, m_wrong, m_stars;   /* COPY ME: the pattern, its length, the child's place,
                                                                              * the friend's place, the state, a note sounding, wrong
                                                                              * tries, rounds won */
@@ -1694,18 +1697,46 @@ static uint32_t kid_song_len(uint32_t song_i, uint32_t i)       /* how long note
 }
 
 static const char *kid_song_name(uint32_t song_i) { return XS_SONGS[song_i % XS_NSONGS].title; }
+
+/* the blink (ARP): the next key lit for the first three quarters of its note's length at the song's tempo, dark for the
+ * rest, again and again, so it shows how long to hold it (a beat: a quarter, or a dotted quarter in 6/8, 9/8, 12/8) */
+static uint32_t kid_follow_len_ms(uint32_t i)                   /* note i's length in ms at the song's tempo */
+{
+    const xs_song_t *x = &XS_SONGS[kid.f_song % XS_NSONGS];
+    uint32_t beat = x->den == 8u && x->num % 3u == 0u ? 6u : 16u / x->den;
+    return kid_song_len(kid.f_song, i) * 60000u / (x->bpm * (beat ? beat : 4u));
+}
+
+static int kid_follow_lit_now(uint32_t now)
+{
+    uint32_t ms = kid_follow_len_ms(kid.f_pos);
+    if (!kid.f_blink || !ms || kid.f_hold_ms)
+        return 1;
+    return (now - kid.f_note_ms) % ms < ms * 3u / 4u;
+}
 #endif
 
 static void kid_win(uint32_t big);
 
-static void kid_follow_hit(uint32_t now)                       /* FOLLOW: the right note, the next one; the whole song: */
-{                                                              /* a party */
+static void kid_follow_next(uint32_t now)                      /* FOLLOW: on to the next note; the whole song: a party */
+{
     kid.f_pos++;
+    kid.f_note_ms = now;
+    kid.f_hold_ms = 0;
     if (!kid_song_note(kid.f_song, kid.f_pos)) {
         kid.f_done_ms = now | 1u;
         kid.party_ms = now | 1u;
         kid_win(1);
     }
+}
+
+static void kid_follow_hit(uint32_t now)                       /* FOLLOW: the right note. Christmas mode: held, its bar */
+{                                                              /* runs down, and the next comes when it is let go or the */
+#if KID_XMAS                                                   /* bar is empty (kid_game) */
+    kid.f_hold_ms = now | 1u;
+#else
+    kid_follow_next(now);
+#endif
 }
 
 static void kid_follow_song(int32_t d)                         /* FOLLOW: the next song (d 1) or the one before (d -1), */
@@ -1714,6 +1745,8 @@ static void kid_follow_song(int32_t d)                         /* FOLLOW: the ne
     kid.f_pos = 0;
     kid.f_done_ms = 0;
     kid.st_n = 0;
+    kid.f_note_ms = fm1_ms;
+    kid.f_hold_ms = 0;
     kid_hint(KH_SONG);
 }
 
@@ -2033,7 +2066,21 @@ static void kid_game(int32_t lo)
             kid.f_done_ms = 0;
             kid.f_pos = 0;
             kid.st_n = 0;
+            kid.f_note_ms = now;
         }
+#if KID_XMAS
+        if (kid.f_hold_ms) {                                      /* held: on when it is let go or its bar ran out, or */
+            uint32_t pc = kid_song_note(kid.f_song, kid.f_pos) % 12u, held = 0, k, any_new = lo >= 0;   /* another key */
+            for (k = 0; k < 27u; k++)
+                held |= ((fm1_in.notes >> k) & 1u) && (53u + k) % 12u == pc;
+            for (k = 0; k < 128u; k++) {
+                held |= ((midi_in_held[k >> 5] >> (k & 31u)) & 1u) && k % 12u == pc;
+                any_new |= (midi_in_down[k >> 5] >> (k & 31u)) & 1u;
+            }
+            if (!held || any_new || now - kid.f_hold_ms >= kid_follow_len_ms(kid.f_pos))
+                kid_follow_next(now);
+        }
+#endif
         if (lo >= 0 && !kid.f_done_ms && 53u + (uint32_t)lo == kid_song_note(kid.f_song, kid.f_pos))   /* (by MIDI
                                                                    * note: key lo at OCT 0 plays 53 + lo) */
             kid_follow_hit(now);
@@ -2043,7 +2090,7 @@ static void kid_game(int32_t lo)
             uint32_t w, b;
             for (w = 0; w < 4u; w++)
                 for (b = 0; b < 32u; b++)
-                    if (((midi_in_down[w] >> b) & 1u) && !kid.f_done_ms && kid_song_note(kid.f_song, kid.f_pos) &&
+                    if (((midi_in_down[w] >> b) & 1u) && !kid.f_done_ms && !kid.f_hold_ms && kid_song_note(kid.f_song, kid.f_pos) &&
                         (w * 32u + b) % 12u == kid_song_note(kid.f_song, kid.f_pos) % 12u)
                         kid_follow_hit(now);
         }
@@ -2080,7 +2127,11 @@ static uint32_t kid_lit_mask(uint32_t now);
 static int32_t kid_lit_key(uint32_t now)                         /* the key to light (GUESS's hint, FOLLOW's next), -1 */
 {
     if (kid.mode == KM_FOLLOW && !kid.f_done_ms)
+#if KID_XMAS
+        return kid_follow_lit_now(now) ? (int32_t)kid_song_key(kid.f_song, kid.f_pos) : -1;
+#else
         return (int32_t)kid_song_key(kid.f_song, kid.f_pos);
+#endif
     if (kid.mode == KM_GUESS && kid.g_wrong >= 2u && (now / 250u) & 1u)
         return kid.g_target;
     if (kid.mode == KM_COPY && kid.m_state == MS_SHOW && kid.m_on)   /* COPY ME: the key the friend is playing */
@@ -2171,6 +2222,13 @@ static void kid_input(void)
         case B_ARP:
             if (kw.on)
                 break;
+#if KID_XMAS
+            if (kid.mode == KM_FOLLOW) {                          /* Christmas mode: the blink, on and off */
+                kid.f_blink ^= 1u;
+                kid.f_note_ms = fm1_ms;
+                break;
+            }
+#endif
             kid.arp = (uint8_t)(kid.mode == KM_ACCORD && !drum_track(&trk[0]) ? (kid.arp + 1u) % 3u : !kid.arp);   /* (ACCORDION:
                                                   * SPARKLE TUNE, SPARKLE ALL, off) */
             kid_knobs();
@@ -4042,13 +4100,16 @@ static uint32_t kid_name_sig(uint32_t now)
 #define XM_KB_Y  150                                       /* the keys: 16 white ones of 15 px, the black ones 9 x 48 */
 #define XM_KB_H  84
 static const uint8_t XM_WHITE[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};   /* (key = MIDI - 53) */
-static const int16_t XM_CX[4] = {50, 128, 168, 208};       /* the four notes' centres: the one to play, the three after */
+static const int16_t XM_CX[4] = {105, 160, 192, 224};     /* the four notes' centres: the one to play in the middle, the
+                                                            * three after at its right; the instrument at the left */
 static struct {
     kid_txt_t title, level, note[4];
     char level_s[12];
     uint8_t n, len[4];                                     /* the notes shown (0 .. 4), their lengths in sixteenths */
     uint16_t col[4], total;
     int32_t lit;                                           /* the key to play next, -1 none */
+    uint8_t lit_on;                                        /* .. lit now (the blink) */
+    int16_t left;                                          /* the held note's bar: px still to run (-1: not held) */
     uint32_t held, sig;
 } xm;
 
@@ -4079,7 +4140,7 @@ static int xm_sym_at(uint32_t len, int32_t x, int32_t y)
     return len != base && len * 2u == base * 3u && x >= 10 && y >= 12 && y <= 13;   /* the dot */
 }
 
-/* the instrument's symbol at the top left, 12 x 12 at scale 2 (for now one for all: a bell; the instruments come in
+/* the instrument's symbol at the left, 12 x 12 at scale 3 (for now one for all: a bell; the instruments come in
  * CHRISTMAS.md's milestone 4) */
 static const uint16_t XM_BELL[12] = {0x060, 0x0F0, 0x1F8, 0x1F8, 0x3FC, 0x3FC, 0x3FC, 0x7FE, 0xFFF, 0xFFF, 0x060, 0x060};
 
@@ -4088,15 +4149,17 @@ static uint16_t xm_px(int32_t x, int32_t y)
     uint32_t i;
     if (!xm.title.s)
         return XM_BG;                                      /* (before the first xm_setup) */
-    if (x >= 6 && x < 30 && y >= 6 && y < 30 && ((XM_BELL[(y - 6) / 2] >> (11 - (x - 6) / 2)) & 1u))
+    if (x >= 14 && x < 50 && y >= 70 && y < 106 && ((XM_BELL[(y - 70) / 3] >> (11 - (x - 14) / 3)) & 1u))
         return XM_GOLD;
+    if (kid.f_blink && (x - 224) * (x - 224) + (y - 17) * (y - 17) <= 30)   /* the blink is on: a dot at the top right */
+        return xm.lit_on ? XM_GOLD : RGB(90, 80, 50);
     if (y >= XM_KB_Y && y < XM_KB_Y + XM_KB_H) {
         int32_t k = xm_key_at(x, y), black = k >= 0 && (XM_WHITE[x / 15 < 16 ? x / 15 : 15] != k);
         if (k < 0)
             return XM_BG;
         if (!black && (x % 15 == 14 || y == XM_KB_Y + XM_KB_H - 1))
             return RGB(60, 66, 90);                        /* (the gaps between the white keys) */
-        if (k == xm.lit)
+        if (k == xm.lit && xm.lit_on)
             return xm.col[0];
         if ((xm.held >> k) & 1u)
             return black ? RGB(110, 110, 120) : RGB(190, 196, 210);
@@ -4112,12 +4175,18 @@ static uint16_t xm_px(int32_t x, int32_t y)
         if (kid_ink_at(&xm.note[i], x, y))
             return i ? kid_mix(xm.col[i], XM_BG, 60u) : xm.col[i];
     for (i = 0; i < xm.n; i++) {
-        int32_t step = i ? 2 : 4, w = (int32_t)xm.len[i] * step, x0 = XM_CX[i] - w / 2;   /* (a sixteenth: 4 px, then 2) */
+        int32_t step = i ? 3 : 5, w = (int32_t)xm.len[i] * step, x0;   /* (a sixteenth: 5 px, a whole 80; then 3, 28 at most) */
+        w = i && w > 28 ? 28 : w > 80 ? 80 : w;
+        x0 = XM_CX[i] - w / 2;
         if (x >= XM_CX[i] - 12 && y >= XM_SYM_Y && xm_sym_at(xm.len[i], (x - XM_CX[i] + 12) / 2, (y - XM_SYM_Y) / 2))
             return i ? XM_DIM : KID_WHITE;
-        if (y >= XM_LEN_Y && y < XM_LEN_Y + 8 && x >= x0 && x < x0 + w)
-            return (x - x0) % (4 * step) == 4 * step - 1 && x - x0 < w - 1 ? XM_BG      /* (a gap at each beat) */
-                                                                          : i ? kid_mix(xm.col[i], XM_BG, 60u) : xm.col[i];
+        if (y >= XM_LEN_Y && y < XM_LEN_Y + 8 && x >= x0 && x < x0 + w) {
+            if ((x - x0) % (4 * step) == 4 * step - 1 && x - x0 < w - 1)
+                return XM_BG;                              /* (a gap at each beat) */
+            if (!i && xm.left >= 0 && x - x0 >= xm.left)   /* held: run down from the right, its outline stays */
+                return y == XM_LEN_Y || y == XM_LEN_Y + 7 || x == x0 + w - 1 ? kid_mix(xm.col[0], XM_BG, 90u) : XM_BG;
+            return i ? kid_mix(xm.col[i], XM_BG, 60u) : xm.col[i];
+        }
     }
     if (y == 30 && x >= 40 && x < 200)
         return RGB(60, 80, 130);
@@ -4173,8 +4242,14 @@ static uint32_t xm_setup(void)                             /* the screen's words
                 m -= 12u;
             xm.held |= 1u << (m - 53u);
         }
+    xm.lit_on = (uint8_t)kid_follow_lit_now(fm1_ms);
+    xm.left = -1;
+    if (kid.f_hold_ms && xm.n) {
+        uint32_t ms = kid_follow_len_ms(kid.f_pos), gone = fm1_ms - kid.f_hold_ms, w = xm.len[0] * 5u > 80u ? 80u : xm.len[0] * 5u;
+        xm.left = (int16_t)(ms && gone < ms ? w - w * gone / ms : 0u);
+    }
     return song * 2654435761u ^ (uint32_t)kid.f_pos * 40503u ^ (uint32_t)kid.f_level << 28 ^ (kid.f_done_ms ? 0x5A5Au : 0u)
-           ^ xm.held * 31u;
+           ^ xm.held * 31u ^ (uint32_t)kid.f_blink << 27;
 }
 #endif
 
@@ -4308,12 +4383,23 @@ static void kid_draw(void)
     }
 #if KID_XMAS
     if (xm_on()) {
+        static uint8_t lit_was;
+        static int16_t left_was = -1;
         uint32_t xs = xm_setup();
         if (xs != xm.sig || kid.full) {
             kid.full = 0;
             xm.sig = xs;
             kid_paint(0, 0, 240, 240);
+        } else {
+            if (xm.lit_on != lit_was) {                           /* the blink: only the keys and its dot */
+                kid_paint(0, XM_KB_Y, 240, XM_KB_Y + XM_KB_H);
+                kid_paint(216, 9, 232, 25);
+            }
+            if (xm.left != left_was)                              /* the held note's bar, running down */
+                kid_paint(XM_CX[0] - 41, XM_LEN_Y, XM_CX[0] + 41, XM_LEN_Y + 8);
         }
+        lit_was = xm.lit_on;
+        left_was = xm.left;
         return;
     }
 #endif

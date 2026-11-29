@@ -63,6 +63,34 @@ check("ALGORITHM right: LEVEL 4, no further", level() === 3);
 for (let i = 0; i < 5; i++) { ex.web_enc(EN.ALGO, -1); render(200); }
 check("ALGORITHM left: LEVEL 1, no further", level() === 0 && ex.web_kid_mode() === 5);
 check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
+{                                                                          // held: the bar runs down, then the next note
+  const k = sk(song(), pos()), p0 = pos();
+  const barRight = () => { let n = 0; for (let x = 64; x < 146; x++) n += px(x, 139) !== BG; return n; };   // (its coloured px)
+  ex.web_keys(1 << k); render(80);
+  const full = barRight();
+  check("the right key held: still on that note while its bar runs", pos() === p0);
+  render(250);
+  shot("hold");
+  const later = barRight();
+  check(`..its bar shorter as it is held (${full} -> ${later} px)`, later < full);
+  for (let t = 0; t < 4000 && pos() === p0; t += 50) render(50);
+  check("..and at its end the next note, the key still down", pos() === p0 + 1);
+  ex.web_keys(0); render(200);
+  check("..letting go then: no extra step", pos() === p0 + 1);
+  ex.web_enc(EN.SELECT, 1); render(300); ex.web_enc(EN.SELECT, -1); render(300);
+}
+{                                                                          // the blink (ARP): on, off
+  const arp = () => { ex.web_buttons(1 << 8); render(60); ex.web_buttons(0); render(100); };
+  const k = sk(song(), pos()), litNow = () => (ex.web_lit_keys() >> k) & 1;
+  const seen = (ms) => { const s = new Set(); for (let t = 0; t < ms; t += 40) { render(40); s.add(litNow()); } return s; };
+  check("the blink off: the next key lit all the time", seen(1500).size === 1 && litNow() === 1);
+  arp();
+  const on = seen(3000);
+  shot("blink");
+  check("ARP: the next key blinks (lit, then dark, then lit)", on.has(0) && on.has(1));
+  arp();
+  check("ARP again: lit all the time once more", seen(1500).size === 1 && litNow() === 1);
+}
 {                                                                          // a MIDI keyboard (USB, TRS)
   const s0 = song(), want = sk(s0, pos()) + 53, other = want >= 60 ? want - 24 : want + 24;
   const midi = (n, v) => { ex.web_midi(v ? 0x90 : 0x80, n, v); render(160); };
