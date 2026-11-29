@@ -4798,15 +4798,17 @@ static uint16_t xm_px(int32_t x, int32_t y)
         return KID_WHITE;
     if (kid_ink_at(&xm.cword, x, y))
         return XM_DIM;
-    /* what is on, small at the bottom right (under the next notes, clear of a long title): REC's red dot, SEQ's note,
-     * ARP's dot */
+    /* what is on, small at the bottom right (under the next notes, clear of a long title): REC's red dot, SEQ's little
+     * keyboard, ARP's dot */
     if (kid.f_perf && (x - 186) * (x - 186) + (y - 137) * (y - 137) <= 20)
         return RGB(230, 50, 50);
-    if (kid.f_accomp && x >= 198 && x < 212 && y >= 129 && y < 145) {
-        int32_t dx = x - 202, dy = y - 141;
-        if (dx * dx * 4 + dy * dy * 9 <= 40 || (x == 205 && y >= 130 && y <= 140) || (y == 130 && x >= 205 && x <= 210) ||
-            (x == 210 && y >= 130 && y <= 133))
-            return XM_GOLD;
+    if (kid.f_accomp && x >= 196 && x < 213 && y >= 130 && y < 143) {   /* SEQ's band: a little keyboard (4 white keys, */
+        int32_t dx = x - 196, dy = y - 130;                    /* 3 black ones), gold on the night */
+        if (dx % 4 == 0 || dy == 0 || dy == 12)
+            return XM_GOLD;                                    /* (its outline and the gaps between the white keys) */
+        if (dy < 7 && dx % 4 != 0 && (dx >= 3 && dx <= 5 || dx >= 7 && dx <= 9 || dx >= 11 && dx <= 13) && dx < 14)
+            return XM_GOLD;                                    /* (the black keys) */
+        return RGB(250, 246, 230);
     }
     if (kid.f_blink && (x - 224) * (x - 224) + (y - 137) * (y - 137) <= 30)   /* (ARP's dot) */
         return xm.lit_on ? XM_GOLD : RGB(90, 80, 50);
