@@ -139,8 +139,9 @@ Bildschirm zuerst.
 
 1. **Weihnachts-Bildschirm** – fertig.
 2. **Stufen 2 bis 4** – fertig, dazu Tempo, Vorhören, Notenblatt und Blinken (siehe „Bedienung“).
-3. **Begleitung:** SEQ schaltet sie ein; bei jedem richtigen Ton spielen Streicher den Akkord und ein Bass den
-   Grundton, gehalten bis zum nächsten Akkord – fertig für MELODIE und MELODIE + BASS. Offen: was die Begleitung bei
+3. **Begleitung:** SEQ schaltet sie ein; bei jedem richtigen Ton spielt sie den Akkord (sechs Klänge) und ein Bass den
+   Grundton, gehalten bis zum nächsten Akkord – fertig für MELODIE und MELODIE + BASS. AUFTRITT auf REC: das Lied
+   läuft mit Begleitung im Takt, in Schleife – fertig. Offen: was die Begleitung bei
    MELODIE + AKKORD und AKKORDE macht. Zurückgestellt (vom Nutzer anders gewünscht): ein Play-Along im Takt mit
    Schlagwerk, wartend oder fortlaufend, mit Trefferquote.
 4. **Instrumente:** etwa 20 weihnachtliche Klänge auf PRESETS, mit Namen und Symbol links im Display. Teilen sich
@@ -163,15 +164,16 @@ noch offen); die Lieder haben schon `title_en`.
 | ALGORITHM | Was gespielt wird: MELODIE, MELODIE + BASS, MELODIE + AKKORD, AKKORDE (das Lied beginnt von vorn) |
 | KNOB 1 | Tempo, 25 bis 150 % in 5-%-Schritten; beim Drehen 2 s lang die BPM statt der Stufe |
 | PLAY | Lied vorhören, in der eingestellten Stufe und im eingestellten Tempo (Melodie und Akkorde); nochmal: Stopp |
-| SEQ | Begleitung an/aus (Streicher + Bass bei jedem richtigen Ton); SEQ leuchtet, solange sie an ist |
+| SEQ | Begleitung: bei jedem richtigen Ton der Akkord + Bass; jeder Druck der nächste Klang: STREICHER, CHOR, ORGEL, GLOCKEN, KLAVIER, DEIN KLANG (das eigene Instrument), AUS; SEQ leuchtet, solange sie an ist |
+| REC | AUFTRITT: ein Takt Einzählen, dann läuft das Lied mit Begleitung im Takt weiter (wartet nicht), in Schleife bis REC wieder; REC leuchtet |
 | SCL (am FM-1 „SEL“) | Buchstaben oder Notenblatt |
-| ARP | Die nächste Taste blinkt im Rhythmus (3/4 der Notenlänge an); Punkt oben rechts |
+| ARP | Die nächste Taste blinkt im Rhythmus (3/4 der Notenlänge an); ARP leuchtet |
 | PRESETS | Klang (noch die Rainbow-Freunde; die Instrumente kommen in Meilenstein 4) |
 
 ## Bildschirm (Stand jetzt)
 
-- Oben der Liedtitel (bis 18 Zeichen), darunter der Name der Stufe (MELODIE … AKKORDE); oben rechts eine kleine
-  Note, wenn die Begleitung an ist, ein Punkt, wenn ARP blinkt.
+- Oben der Liedtitel (bis 18 Zeichen), darunter der Name der Stufe (MELODIE … AKKORDE).
+- Unten rechts, was an ist: roter Punkt (AUFTRITT), kleine Klaviatur (Begleitung), gelber Punkt (ARP-Blinken).
 - Ab MELODIE + BASS steht der Akkord unter dem Instrument: groß der Grundton, klein DUR, MOLL oder SEPTIME.
 - Links das Instrument (vorläufig eine Glocke), in der Mitte der Ton zum Spielen groß in seiner Farbe, rechts die
   nächsten zwei. Der Notenbereich steht 4 px unter der Zeile mit der Stufe.
