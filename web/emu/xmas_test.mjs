@@ -63,6 +63,30 @@ check("ALGORITHM right: LEVEL 4, no further", level() === 3);
 for (let i = 0; i < 5; i++) { ex.web_enc(EN.ALGO, -1); render(200); }
 check("ALGORITHM left: LEVEL 1, no further", level() === 0 && ex.web_kid_mode() === 5);
 check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
+{                                                                          // REC: the show, round and round
+  const rec = () => { ex.web_buttons(1 << 11); render(60); ex.web_buttons(0); render(60); };
+  while (song() !== 0) { ex.web_enc(EN.SELECT, 1); render(300); }
+  ex.web_enc(EN.SELECT, 1); render(300); ex.web_enc(EN.SELECT, -1); render(300);
+  rec();
+  const lit = ((ex.web_lit_buttons() >> 11) & 1) === 1;
+  render(200);
+  shot("show_countin");
+  check("REC: the show, a bar counted in (still on the first note), REC lit", pos() === 0 && lit);
+  let moved = 0, most = 0, back = false, last = pos();
+  for (let t = 0; t < 120000 && !back; t += 50) {
+    render(50);
+    if (pos() > last) moved++;
+    if (pos() < last && moved > 3) back = true;
+    last = pos();
+    most = Math.max(most, ex.web_voices(2));
+  }
+  shot("show");
+  check(`..it plays on with no key pressed (${moved} notes), the band with it (${most} voices)`, moved > 10 && most >= 3);
+  check("..and at its end it starts again from the top", back);
+  rec(); render(1500);
+  check("REC again: the end, silence, REC dark", ex.web_voices(2) === 0 && ex.web_voices(1) === 0 && pos() === 0 &&
+        ((ex.web_lit_buttons() >> 11) & 1) === 0);
+}
 {                                                                          // SEQ: the band with each right note
   const seq = () => { ex.web_buttons(1 << 9); render(60); ex.web_buttons(0); render(200); };
   ex.web_enc(EN.SELECT, 1); render(300); ex.web_enc(EN.SELECT, -1); render(300);   // (the song from its start)
@@ -76,14 +100,14 @@ check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
   check(`SEQ, then a right note: the strings play its chord (${strings} voices) and the bass (${bass})`,
         strings >= 3 && bass >= 1);
   check("..and SEQ's light is on", ((ex.web_lit_buttons() >> 9) & 1) === 1);
-  for (const name of ["a choir", "an organ"]) {                            // SEQ again: the next sound, at the next note
+  for (const name of ["a choir", "an organ", "bells"]) {                            // SEQ again: the next sound, at the next note
     seq();
     k = sk(song(), pos());
     ex.web_keys(1 << k); render(200); ex.web_keys(0); render(200);
     check(`SEQ again: ${name}, its chord at the next right note (${ex.web_voices(2)} voices)`, ex.web_voices(2) >= 3);
   }
   seq(); render(1500);
-  check("SEQ a fourth time: the band stops, and SEQ's light goes off", ex.web_voices(2) === 0 && ex.web_voices(1) === 0 &&
+  check("SEQ a fifth time: the band stops, and SEQ's light goes off", ex.web_voices(2) === 0 && ex.web_voices(1) === 0 &&
         ((ex.web_lit_buttons() >> 9) & 1) === 0);
   ex.web_enc(EN.SELECT, 1); render(300); ex.web_enc(EN.SELECT, -1); render(300);
 }

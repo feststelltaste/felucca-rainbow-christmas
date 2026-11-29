@@ -498,10 +498,14 @@ static struct {
     uint8_t f_prev_go;                  /* .. its step has started */
     uint32_t f_prev_chord;              /* .. the chord's keys (or LEVEL 2's root), held until the chord changes */
     uint8_t f_accomp;                   /* .. SEQ: with each right note the band plays its chord (and a bass): 0 off,
-                                         * 1 strings, 2 a choir, 3 an organ (KID_BAND) */
+                                         * 1 strings, 2 a choir, 3 an organ, 4 bells (KID_BAND) */
     uint8_t f_acc_chord;                /* .. the chord it plays (XQ_NONE: none) */
     uint32_t f_pad, f_bass;             /* .. its notes sounding: strings (bit k: MIDI 48 + k), bass (MIDI, 0 none) */
     uint32_t f_acc_ms;                  /* .. when SEQ last turned it (the screen says it a while) */
+    uint8_t f_perf, f_perf_band;        /* .. REC: the show (the song plays on in time, the band with it, round and round,
+                                         * the child plays the tune along); the band's sound before it (0: it was off) */
+    uint32_t f_t0, f_n16, f_tick;       /* .. the song's time 0 (ms), the next sixteenth the band plays, a tick sounding */
+    uint32_t f_perf_ms;                 /* .. when the show began (the screen says so a while) */
     uint32_t f_tempo_ms;                /* .. when KNOB 1 last turned (the screen shows the BPM a while) */
     uint8_t m_seq[8], m_len, m_pos, m_i, m_state, m_on, m_wrong, m_stars;   /* COPY ME: the pattern, its length, the child's place,
                                                                              * the friend's place, the state, a note sounding, wrong
@@ -1908,8 +1912,8 @@ static void kid_band_chord(uint32_t c)                          /* the band's ch
 static void kid_knobs(void);
 
 /* the band's sounds (SEQ, one a press, then off): the engine and its preset; the word the screen shows */
-static const struct { uint8_t eng; const char *preset, *word; } KID_BAND[3] = {
-    {0, "STRINGS", "VIOLINS"}, {5, "CHOIR AAH", "CHOIR"}, {7, "FULL ORGAN", "PIPE ORGAN"}};
+static const struct { uint8_t eng; const char *preset, *word; } KID_BAND[4] = {
+    {0, "STRINGS", "VIOLINS"}, {5, "CHOIR AAH", "CHOIR"}, {7, "FULL ORGAN", "PIPE ORGAN"}, {12, "BELL", "BELLS"}};
 
 static void kid_band_set(uint32_t n)                            /* SEQ: the band's sound n (1 .. 3) onto track 3, the */
 {                                                               /* bass onto track 2; 0 off (track 3 the sub octave's) */
@@ -1952,6 +1956,96 @@ static uint32_t kid_follow_step_ms(uint32_t i)                 /* step i and the
     xs_step_t st;
     uint32_t ms = kid_follow_len_ms(i);
     return kid_step(kid.f_song, i, &st) && st.len ? ms + ms * st.rest / st.len : ms;
+}
+
+/* ---------------------------------------------------------------- REC: the show (CHRISTMAS.md) */
+/* REC plays the song on in time at KNOB 1's tempo, a bar counted in first, the band with it (the strings when SEQ has
+ * it off) and round again at its end, until REC again. The keys and the bar show what is due; nothing waits for the
+ * child, who plays the tune along. */
+static uint32_t kid_us16(void)                                  /* a sixteenth at the tempo played, in us */
+{
+    const xs_song_t *x = &XS_SONGS[kid.f_song % XS_NSONGS];
+    uint32_t beat = x->den == 8u && x->num % 3u == 0u ? 6u : 16u / x->den, bpm = kid_follow_bpm();
+    return 60000000u / ((bpm ? bpm : 1u) * (beat ? beat : 4u));
+}
+
+static uint32_t kid_beat16(void)                                /* a beat in sixteenths (6/8: a dotted quarter; 2/2: a */
+{                                                               /* quarter) */
+    const xs_song_t *x = &XS_SONGS[kid.f_song % XS_NSONGS];
+    return x->den == 8u && x->num % 3u == 0u ? 6u : 16u / x->den >= 4u ? 4u : 2u;
+}
+
+static void kid_perf_stop(void)
+{
+    if (!kid.f_perf)
+        return;
+    if (kid.f_tick)
+        kid_band(&trk[3], kid.f_tick, 0);
+    kid.f_tick = 0;
+    kid.f_perf = 0;
+    kid_band_chord(XQ_NONE);
+    if (!kid.f_perf_band)
+        kid_band_set(0);                                        /* (the band was off before: off again) */
+    kid.f_pos = 0;
+    kid.f_note_ms = fm1_ms;
+}
+
+static void kid_perf_start(void)
+{
+    const xs_song_t *x = &XS_SONGS[kid.f_song % XS_NSONGS];
+    kid.f_perf_band = kid.f_accomp;
+    if (!kid.f_accomp)
+        kid_band_set(1);                                        /* (the band off: the show brings the strings) */
+    kid_band_chord(XQ_NONE);
+    kid.f_perf = 1;
+    kid.f_pos = 0;
+    kid.f_done_ms = kid.f_hold_ms = 0;
+    kid.f_t0 = fm1_ms + x->bar * kid_us16() / 1000u;            /* a bar to count in */
+    kid.f_n16 = (uint32_t)-(int32_t)x->bar;
+    kid.f_note_ms = fm1_ms;
+    kid.f_perf_ms = fm1_ms | 1u;
+    trk[3].p[P_MUTE] = 0;
+}
+
+static void kid_perf_step(int32_t n)                            /* the show's sixteenth n: the count-in's ticks, the */
+{                                                               /* chords where they change */
+    const xs_song_t *x = &XS_SONGS[kid.f_song % XS_NSONGS];
+    uint32_t cs, ce, c;
+    if (kid.f_tick) {
+        kid_band(&trk[3], kid.f_tick, 0);
+        kid.f_tick = 0;
+    }
+    if (n < 0) {
+        if ((n + (int32_t)x->bar) % (int32_t)kid_beat16() == 0)
+            kid_band(&trk[3], kid.f_tick = 54u, n == -(int32_t)x->bar ? 100u : 70u);   /* (the bells: GM 54) */
+        return;
+    }
+    c = xs_chord_at(x, (uint32_t)n, &cs, &ce);
+    if (cs == (uint32_t)n || n == 0)
+        kid_band_chord(c);
+}
+
+static void kid_perf_frame(uint32_t now)                        /* the show, each frame: its time, the band, the step */
+{
+    const xs_song_t *x = &XS_SONGS[kid.f_song % XS_NSONGS];
+    uint32_t us = kid_us16(), end = xs_end(x);
+    int32_t t16;
+    xs_step_t sn;
+    if ((int32_t)(now - kid.f_t0) >= 0 && (now - kid.f_t0) * 1000u / us >= end) {   /* the end: round again */
+        kid.f_t0 += end * us / 1000u;
+        kid.f_n16 = 0;
+        kid.f_pos = 0;
+        kid.f_note_ms = now;
+    }
+    t16 = (int32_t)(now - kid.f_t0) < 0 ? -(int32_t)(((kid.f_t0 - now) * 1000u + us - 1u) / us)
+                                        : (int32_t)((now - kid.f_t0) * 1000u / us);
+    while ((int32_t)kid.f_n16 <= t16 && (int32_t)kid.f_n16 < (int32_t)end)
+        kid_perf_step((int32_t)kid.f_n16++);
+    while (t16 >= 0 && kid_step(kid.f_song, kid.f_pos + 1u, &sn) && (int32_t)sn.at <= t16 + 1) {   /* (a sixteenth
+                                                                 * early: the next is due already) */
+        kid.f_pos++;
+        kid.f_note_ms = now;
+    }
 }
 
 static int kid_follow_lit_now(uint32_t now)
@@ -2032,10 +2126,13 @@ static void kid_preview_stop(void)                             /* PLAY's listeni
     }
 }
 
+static void kid_perf_stop(void);
+
 static void kid_follow_song(int32_t d)                         /* FOLLOW: the next song (d 1) or the one before (d -1), */
 {                                                              /* from its first note (SELECT) */
     kid_preview_stop();
 #if KID_XMAS
+    kid_perf_stop();
     if (kid.f_accomp)
         kid_band_chord(XQ_NONE);
 #endif
@@ -2411,6 +2508,13 @@ static void kid_game(int32_t lo)
             }
             return;
         }
+        if (kid.f_perf) {                                         /* REC: the show runs on; a right note hops */
+            xs_step_t st;
+            kid_perf_frame(now);
+            if (lo >= 0 && kid_step(kid.f_song, kid.f_pos, &st) && st.note && 53u + (uint32_t)lo == st.note)
+                kid.hop_ms = now;
+            return;
+        }
         {                                                         /* the step: its keys, from the FM-1 or a MIDI keyboard
                                                                    * (USB, TRS; the same note in any octave counts) */
             xs_step_t st;
@@ -2558,6 +2662,14 @@ static void kid_input(void)
             kid.f_sheet ^= 1u;
             continue;
         }
+        if (b == B_REC && kid.mode == KM_FOLLOW && !kw.on) {   /* .. the show, or its end */
+            kid_preview_stop();
+            if (kid.f_perf)
+                kid_perf_stop();
+            else
+                kid_perf_start();
+            continue;
+        }
 #endif
         for (k = 0; k < KX_COUNT; k++)            /* the top row: a tap turns its effect on (another's off), */
             if (b == KID_FX_BTN[k]) {             /* a second tap off: little hands need not hold */
@@ -2569,6 +2681,7 @@ static void kid_input(void)
         case B_PLAY:
 #if KID_XMAS
             if (kid.mode == KM_FOLLOW && !kw.on) {   /* Christmas mode: the song played to listen to, or stopped */
+                kid_perf_stop();
                 if (kid.f_preview) {
                     kid_preview_stop();
                 } else {
@@ -2639,7 +2752,7 @@ static void kid_input(void)
             if (kid.mode == KM_FOLLOW && !kw.on) {   /* FOLLOW: the next song (Christmas mode: SELECT does that; SEQ
                                                    * turns the band on or off) */
 #if KID_XMAS
-                kid_band_set((kid.f_accomp + 1u) % 4u);  /* (off, strings, choir, organ, off) */
+                kid_band_set((kid.f_accomp + 1u) % 5u);  /* (off, strings, choir, organ, bells, off) */
                 kid.f_acc_ms = fm1_ms | 1u;
 #else
                 kid_follow_song(1);
@@ -2832,6 +2945,7 @@ static void kid_input(void)
         any = 1u;
         kid_preview_stop();
 #if KID_XMAS
+        kid_perf_stop();
         if (kid.f_accomp)
             kid_band_chord(XQ_NONE);
 #endif
@@ -2951,7 +3065,12 @@ static void kid_leds(void)
     uint32_t k, c, lit;
     for (k = 0; k < KX_COUNT; k++)
         led_put(nl, panel.btn[KID_FX_BTN[k]], (kid.fx >> k) & 1u);
+#if KID_XMAS
+    led_put(nl, panel.btn[B_ARP], kid.mode == KM_FOLLOW ? kid.f_blink && !kw.on : kid.arp && !kw.on);
+    led_put(nl, panel.btn[B_REC], kid.mode == KM_FOLLOW && kid.f_perf && !kw.on);   /* (REC: lit during the show) */
+#else
     led_put(nl, panel.btn[B_ARP], kid.arp && !kw.on);
+#endif
 #if KID_XMAS
     led_put(nl, panel.btn[B_SEQ], kid.mode == KM_FOLLOW ? kid.f_accomp && !kw.on : kid.mode == KM_CHORDS && !kw.on);
                                                   /* (Christmas mode: SEQ lit while the band is on) */
@@ -4657,13 +4776,17 @@ static uint16_t xm_px(int32_t x, int32_t y)
         return KID_WHITE;
     if (kid_ink_at(&xm.cword, x, y))
         return XM_DIM;
-    if (kid.f_accomp && x >= 198 && x < 212 && y >= 9 && y < 25) {   /* SEQ's band: a note at the top right */
-        int32_t dx = x - 202, dy = y - 21;
-        if (dx * dx * 4 + dy * dy * 9 <= 40 || (x == 205 && y >= 10 && y <= 20) || (y == 10 && x >= 205 && x <= 210) ||
-            (x == 210 && y >= 10 && y <= 13))
+    /* what is on, small at the bottom right (under the next notes, clear of a long title): REC's red dot, SEQ's note,
+     * ARP's dot */
+    if (kid.f_perf && (x - 186) * (x - 186) + (y - 137) * (y - 137) <= 20)
+        return RGB(230, 50, 50);
+    if (kid.f_accomp && x >= 198 && x < 212 && y >= 129 && y < 145) {
+        int32_t dx = x - 202, dy = y - 141;
+        if (dx * dx * 4 + dy * dy * 9 <= 40 || (x == 205 && y >= 130 && y <= 140) || (y == 130 && x >= 205 && x <= 210) ||
+            (x == 210 && y >= 130 && y <= 133))
             return XM_GOLD;
     }
-    if (kid.f_blink && (x - 224) * (x - 224) + (y - 17) * (y - 17) <= 30)   /* the blink is on: a dot at the top right */
+    if (kid.f_blink && (x - 224) * (x - 224) + (y - 137) * (y - 137) <= 30)   /* (ARP's dot) */
         return xm.lit_on ? XM_GOLD : RGB(90, 80, 50);
     if (y >= XM_KB_Y && y < XM_KB_Y + XM_KB_H) {
         int32_t k = xm_key_at(x, y), black = k >= 0 && (XM_WHITE[x / 15 < 16 ? x / 15 : 15] != k);
@@ -4745,9 +4868,17 @@ static uint32_t xm_setup(void)                             /* the screen's words
             xm.level2_s[at] = LISTEN[at];
         xm.level2_s[at] = 0;
     }
+    if (kid.f_perf && kid.f_perf_ms && fm1_ms - kid.f_perf_ms < 2500u) {   /* REC: the show, 2.5 s */
+        static const char *const SHOW = "SHOW TIME";
+        for (at = 0, w = SHOW; *w && at < 20u; )
+            xm.level2_s[at++] = *w++;
+        xm.level2_s[at] = 0;
+    } else {
+        kid.f_perf_ms = 0;
+    }
     if (kid.f_acc_ms && fm1_ms - kid.f_acc_ms < 2000u) {    /* SEQ just pressed: the band on or off, 2 s */
         static const char *const OFF = "BAND OFF";
-        for (at = 0, w = kid.f_accomp ? KID_BAND[(kid.f_accomp - 1u) % 3u].word : OFF; *w && at < 20u; )
+        for (at = 0, w = kid.f_accomp ? KID_BAND[(kid.f_accomp - 1u) % 4u].word : OFF; *w && at < 20u; )
             xm.level2_s[at++] = *w++;
         xm.level2_s[at] = 0;
     } else {
@@ -4825,14 +4956,28 @@ static uint32_t xm_setup(void)                             /* the screen's words
         }
     xm.lit_on = (uint8_t)kid_follow_lit_now(fm1_ms);
     xm.left = -1;
-    if ((kid.f_hold_ms || (kid.f_preview && kid.f_prev_ms)) && xm.n) {   /* held, or listening: the bar runs down */
+    if (kid.f_perf && xm.n && (int32_t)(fm1_ms - kid.f_t0) < 0) {   /* REC's count-in: the beats, big */
+        static char cnt[2];
+        const xs_song_t *x = &XS_SONGS[song % XS_NSONGS];
+        uint32_t beats = x->bar / kid_beat16(), left = (kid.f_t0 - fm1_ms) * 1000u / kid_us16() / kid_beat16();
+        cnt[0] = (char)('1' + beats - 1u - (left < beats ? left : beats - 1u));
+        cnt[1] = 0;
+        xm_place(&xm.note[0], cnt, 6, XM_CX[0], 60);
+        xm.col[0] = XM_GOLD;
+        xm.n = 0;
+    } else if (kid.f_perf && xm.n && kid_step(song, kid.f_pos, &st)) {   /* REC: the bar runs with the song's time */
+        uint32_t now16 = (fm1_ms - kid.f_t0) * 1000u / kid_us16(), w = xm.len[0] * 4u > 64u ? 64u : xm.len[0] * 4u;
+        xm.left = (int16_t)(now16 <= st.at ? w : now16 >= (uint32_t)st.at + st.len ? 0u : w - w * (now16 - st.at) / st.len);
+    } else if ((kid.f_hold_ms || (kid.f_preview && kid.f_prev_ms)) && xm.n) {   /* held, or listening: the bar runs down */
         uint32_t ms = kid_follow_len_ms(kid.f_pos), gone = fm1_ms - (kid.f_preview ? kid.f_prev_ms : kid.f_hold_ms), w = xm.len[0] * 4u > 64u ? 64u : xm.len[0] * 4u;
         xm.left = (int16_t)(ms && gone < ms ? w - w * gone / ms : 0u);
     }
     return song * 2654435761u ^ (uint32_t)kid.f_pos * 40503u ^ (uint32_t)kid.f_level << 28 ^ (kid.f_done_ms ? 0x5A5Au : 0u)
            ^ xm.held * 31u ^ (uint32_t)kid.f_blink << 27 ^ (kid.f_tempo_ms ? kid_follow_bpm() * 977u + 1u : 0u)
            ^ (uint32_t)kid.f_sheet << 26 ^ (uint32_t)kid.f_preview << 25 ^ (uint32_t)kid.f_accomp << 24
-           ^ (kid.f_acc_ms ? 0x2000u + kid.f_accomp : 0u);
+           ^ (kid.f_acc_ms ? 0x2000u + kid.f_accomp : 0u) ^ (uint32_t)kid.f_perf << 23 ^ (kid.f_perf_ms ? 0x4000u : 0u)
+           ^ (kid.f_perf && (int32_t)(fm1_ms - kid.f_t0) < 0 ? (kid.f_t0 - fm1_ms) * 1000u / kid_us16() / kid_beat16() * 7919u + 1u
+                                                             : 0u);
 }
 #endif
 
@@ -4976,7 +5121,7 @@ static void kid_draw(void)
         } else {
             if (xm.lit_on != lit_was) {                           /* the blink: only the keys and its dot */
                 kid_paint(0, XM_KB_Y, 240, XM_KB_Y + XM_KB_H);
-                kid_paint(216, 9, 232, 25);
+                kid_paint(216, 129, 232, 145);
             }
             if (xm.left != left_was && !kid.f_sheet)              /* the held note's bar, running down */
                 kid_paint(XM_CX[0] - 33, XM_LEN_Y, XM_CX[0] + 33, XM_LEN_Y + XM_LEN_H);
