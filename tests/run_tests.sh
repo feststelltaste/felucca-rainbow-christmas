@@ -217,6 +217,8 @@ if [ -f build/gen/felucca_tables.h ]; then
     run "themes: contrast, text blending and font metrics" "$OUT/theme_test"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/text_ref_test" tests/text_ref_test.c -lm
     run "text: pens, kerning and pixels equal the reference renderer" "$OUT/text_ref_test"
+    run "Christmas songs: assets/songs/ read; a bar that doesn't add up, a note off the keys, an unknown chord refused" \
+        python3 tests/gen_songs_test.py
     if python3 -c "import PIL" 2>/dev/null; then
         run "text spacing: glyph gaps against the font's own (16x supersampled), to one phase step" \
             python3 tests/text_spacing_test.py build/gen/ui_fonts.h

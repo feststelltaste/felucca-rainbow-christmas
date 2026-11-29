@@ -1,0 +1,11 @@
+# Jingle Bells (James Lord Pierpont, 1857; public domain), the chorus. Written down as it is sung, in C.
+title: JINGLE BELLS
+title_en: JINGLE BELLS
+meter: 4/4
+key: C
+bpm: 120
+melody: E4:4 E4:4 E4:8 | E4:4 E4:4 E4:8 | E4:4 G4:4 C4:6 D4:2 | E4:16 |
+        F4:4 F4:4 F4:6 F4:2 | F4:4 E4:4 E4:4 E4:2 E4:2 | E4:4 D4:4 D4:4 E4:4 | D4:8 G4:8 |
+        E4:4 E4:4 E4:8 | E4:4 E4:4 E4:8 | E4:4 G4:4 C4:6 D4:2 | E4:16 |
+        F4:4 F4:4 F4:6 F4:2 | F4:4 E4:4 E4:4 E4:2 E4:2 | G4:4 G4:4 F4:4 D4:4 | C4:16
+chords: C | C | C | C | F | C | D7 | G7 | C | C | C | C | F | C | G7 | C

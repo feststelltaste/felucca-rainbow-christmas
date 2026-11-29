@@ -1,0 +1,11 @@
+# Stille Nacht, heilige Nacht (Franz Xaver Gruber, 1818; public domain). Written down as it is commonly sung, in C
+# (the score in its de.wikipedia.org article has Gruber's own turns in bars 3 and 9).
+title: STILLE NACHT
+title_en: SILENT NIGHT
+meter: 6/8
+key: C
+bpm: 60
+melody: G4:3 A4:1 G4:2 E4:6 | G4:3 A4:1 G4:2 E4:6 | D5:4 D5:2 B4:6 | C5:4 C5:2 G4:6 |
+        A4:4 A4:2 C5:3 B4:1 A4:2 | G4:3 A4:1 G4:2 E4:6 | A4:4 A4:2 C5:3 B4:1 A4:2 | G4:3 A4:1 G4:2 E4:6 |
+        D5:4 D5:2 F5:3 D5:1 B4:2 | C5:6 E5:6 | C5:3 G4:1 E4:2 G4:3 F4:1 D4:2 | C4:12
+chords: C | C | G7 | C | F | C | F | C | G7 | C | C G7 | C
