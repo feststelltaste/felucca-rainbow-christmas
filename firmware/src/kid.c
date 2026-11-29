@@ -4373,7 +4373,7 @@ static struct {
     uint16_t col[3], total;
     uint32_t lit;                                          /* the keys to play next */
     uint8_t lit_on;                                        /* .. lit now (the blink) */
-    uint8_t sn, slen[XM_SH_N], sbar[XM_SH_N];              /* the sheet: its steps, their lengths, a bar line before */
+    uint8_t sn, scur, slen[XM_SH_N];                       /* the sheet: its steps (a bar's), the one to play, lengths */
     int16_t sx[XM_SH_N];                                   /* .. their x */
     uint32_t sneed[XM_SH_N];                               /* .. their keys (a chord: its notes stacked) */
     int16_t left;                                          /* the held note's bar: px still to run (-1: not held) */
@@ -4445,17 +4445,15 @@ static uint16_t xm_sheet_px(int32_t x, int32_t y)          /* the sheet's band (
     if (x >= XM_SH_X + 2 && x < XM_SH_X + 2 + KID_CLEF_W && d >= 0 && d < KID_CLEF_H &&
         ((KID_CLEF[d] >> (15 - (x - XM_SH_X - 2))) & 1u))
         return KID_WHITE;
-    for (i = 0; i < xm.sn; i++) {
+    for (i = 0; i < xm.sn; i++) {                          /* played: faint; to play: its colour; to come: white */
         int r = xm_sheet_at(i, x, y);
         if (r)
-            return r == 2 && !i ? xm.col[0] : i ? RGB(200, 208, 228) : KID_WHITE;
-        if (xm.sbar[i] && x == xm.sx[i] - 14 && y >= xm_dia_y(38) && y <= xm_dia_y(30))
-            return RGB(150, 164, 200);                     /* a bar line */
+            return i < xm.scur ? RGB(84, 96, 130) : i > xm.scur ? RGB(210, 216, 232) : r == 2 ? xm.col[0] : KID_WHITE;
     }
+    if (x == 234 && y >= xm_dia_y(38) && y <= xm_dia_y(30))
+        return RGB(150, 164, 200);                         /* the bar line at its end */
     if (x >= XM_SH_X && x < 236 && y >= xm_dia_y(38) && y <= xm_dia_y(30) && (y - xm_dia_y(38)) % 6 == 0)
         return RGB(110, 126, 170);                         /* the five lines */
-    if (x == XM_SH_N0 - 12 && y > xm_dia_y(38) - 3 && y < xm_dia_y(30) + 3 && xm.sn)
-        return RGB(70, 84, 120);                           /* (the note to play: its place, a faint line before it) */
     return 0;
 }
 
@@ -4588,17 +4586,19 @@ static uint32_t xm_setup(void)                             /* the screen's words
         }
     }
     xm.sn = 0;
-    if (kid.f_sheet && !kid.f_done_ms) {                   /* the sheet: the note to play, then as many as fit, spaced */
-        const xs_song_t *x = &XS_SONGS[song % XS_NSONGS];  /* by their lengths, a bar line where a bar starts */
-        int32_t px = XM_SH_N0, prev = -1;
-        for (i = 0; i < XM_SH_N && px < 230 && kid_step(song, kid.f_pos + i, &st); i++) {
-            int32_t bar = ((int32_t)st.at - x->pickup + x->bar) / x->bar;
-            xm.sx[i] = (int16_t)px;
-            xm.slen[i] = st.len;
-            xm.sneed[i] = st.need;
-            xm.sbar[i] = (uint8_t)(i && bar > prev);
-            px += st.len * 3u > 16u ? (int32_t)st.len * 3 : 16;
-            prev = bar;
+    if (kid.f_sheet && !kid.f_done_ms && kid_step(song, kid.f_pos, &st)) {   /* the sheet: the bar of the note to play, */
+        const xs_song_t *x = &XS_SONGS[song % XS_NSONGS];  /* each note where it falls in it; the next bar when it ends */
+        uint32_t bar = ((uint32_t)st.at + x->bar - x->pickup) / x->bar, first = kid.f_pos, t0;
+        xs_step_t sb;                                      /* (bar 0: the upbeat, if the song has one) */
+        while (first && kid_step(song, first - 1u, &sb) && ((uint32_t)sb.at + x->bar - x->pickup) / x->bar == bar)
+            first--;
+        t0 = bar ? x->pickup + (bar - 1u) * x->bar : 0u;
+        xm.scur = (uint8_t)(kid.f_pos - first);
+        for (i = 0; i < XM_SH_N && kid_step(song, first + i, &sb) &&
+                    ((uint32_t)sb.at + x->bar - x->pickup) / x->bar == bar; i++) {
+            xm.sx[i] = (int16_t)(XM_SH_N0 + ((int32_t)sb.at - (int32_t)t0) * 132 / x->bar);
+            xm.slen[i] = sb.len;
+            xm.sneed[i] = sb.need;
             xm.sn = (uint8_t)(i + 1u);
         }
     }
