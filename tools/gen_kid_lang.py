@@ -77,7 +77,7 @@ def enc(s):
             raise SystemExit(f"gen_kid_lang: {s!r}: {ch!r} is not one of the kana")
         elif ch in ACCENTS:
             out.append("\\%03o" % (0x80 + ACCENTS.index(ch)))
-        elif re.fullmatch(r"[A-Z0-9 #!?\-_=]", ch):
+        elif re.fullmatch(r"[A-Z0-9 #!?\-_=+%]", ch):          # (+ and %: Christmas mode's screen)
             out.append(ch)
         else:
             raise SystemExit(f"gen_kid_lang: {s!r}: {ch!r} is not in the band's font")

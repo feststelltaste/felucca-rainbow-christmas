@@ -63,8 +63,39 @@ check("ALGORITHM right: LEVEL 4, no further", level() === 3);
 for (let i = 0; i < 5; i++) { ex.web_enc(EN.ALGO, -1); render(200); }
 check("ALGORITHM left: LEVEL 1, no further", level() === 0 && ex.web_kid_mode() === 5);
 check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
-{                                                                          // SEQ: the song plays itself to listen to
-  const seq = () => { ex.web_buttons(1 << 9); render(60); ex.web_buttons(0); render(100); };
+{                                                                          // SEQ: the band with each right note
+  const seq = () => { ex.web_buttons(1 << 9); render(60); ex.web_buttons(0); render(200); };
+  ex.web_enc(EN.SELECT, 1); render(300); ex.web_enc(EN.SELECT, -1); render(300);   // (the song from its start)
+  check("the band off: nothing on its tracks, SEQ dark", ex.web_voices(2) === 0 && ex.web_voices(1) === 0 &&
+        ((ex.web_lit_buttons() >> 9) & 1) === 0);
+  seq();
+  shot("band");
+  let k = sk(song(), pos());
+  ex.web_keys(1 << k); render(200); ex.web_keys(0); render(200);
+  const strings = ex.web_voices(2), bass = ex.web_voices(1);
+  check(`SEQ, then a right note: the strings play its chord (${strings} voices) and the bass (${bass})`,
+        strings >= 3 && bass >= 1);
+  check("..and SEQ's light is on", ((ex.web_lit_buttons() >> 9) & 1) === 1);
+  seq(); render(1500);
+  check("SEQ again: the band stops, and SEQ's light goes off", ex.web_voices(2) === 0 && ex.web_voices(1) === 0 &&
+        ((ex.web_lit_buttons() >> 9) & 1) === 0);
+  ex.web_enc(EN.SELECT, 1); render(300); ex.web_enc(EN.SELECT, -1); render(300);
+}
+{                                                                          // the same note again: its key dark a moment
+  let s1 = 0, i1 = -1;
+  for (let s = 0; s < nsongs && i1 < 0; s++)
+    for (let i = 1; sk(s, i) !== 99; i++) if (sk(s, i) === sk(s, i - 1)) { s1 = s; i1 = i; break; }
+  while (song() !== s1) { ex.web_enc(EN.SELECT, 1); render(300); }
+  for (let i = 0; i < i1; i++) { ex.web_keys(1 << sk(s1, i)); render(120); ex.web_keys(0); render(40); }
+  const k = sk(s1, i1), lit = () => (ex.web_lit_keys() >> k) & 1;
+  const dark = lit() === 0;
+  render(300);
+  check(`the same key again (song ${s1}, note ${i1}): dark a moment, then lit`, dark && lit() === 1);
+  ex.web_enc(EN.SELECT, 1); render(300);
+  while (song() !== 0) { ex.web_enc(EN.SELECT, 1); render(300); }
+}
+{                                                                          // PLAY: the song plays itself to listen to
+  const seq = () => { ex.web_buttons(1 << 10); render(60); ex.web_buttons(0); render(100); };
   const p0 = pos();
   seq();
   render(300);
@@ -72,20 +103,20 @@ check(`${nsongs} songs (assets/songs/)`, nsongs >= 3);
   let moved = 0, t = 0;
   for (; t < 60000 && (pos() !== 0 || moved < 3); t += 100) { const p = pos(); render(100); if (pos() > p) moved++; }
   shot("listen");
-  check(`SEQ: the song plays by itself, a voice sounding, each step in turn (${moved} steps moved on)`, sounding && moved >= 3);
+  check(`PLAY: the song plays by itself, a voice sounding, each step in turn (${moved} steps moved on)`, sounding && moved >= 3);
   check("..and at its end it stops, back at the start", pos() === 0 && t < 60000);
   seq(); render(1000);
   const p1 = pos();
   seq(); render(500);
-  check("SEQ during it: stops, back at the start", pos() === 0 && p1 > 0 && p0 === 0);
+  check("PLAY during it: stops, back at the start", pos() === 0 && p1 > 0 && p0 === 0);
 }
-{                                                                          // SEQ in time: 33 ms frames, no drift
-  ex.web_buttons(1 << 9); render(33); ex.web_buttons(0);
+{                                                                          // PLAY in time: 33 ms frames, no drift
+  ex.web_buttons(1 << 10); render(33); ex.web_buttons(0);
   const starts = [0]; let t = 0, last = pos();
   while (t < 60000) { render(33); t += 33; const p = pos(); if (p !== last) { starts.push(t); last = p; if (p === 0) break; } }
   let want = 0, worst = 0;                                               // (the song's own lengths at its tempo)
   for (let i = 1; i < starts.length; i++) { want += ex.web_kid_step_ms(song(), i - 1); worst = Math.max(worst, Math.abs(starts[i] - want)); }
-  check(`SEQ: each note starts on time, a frame off at most (worst ${worst} ms over ${starts.length - 1} notes)`, worst <= 40);
+  check(`PLAY: each note starts on time, a frame off at most (worst ${worst} ms over ${starts.length - 1} notes)`, worst <= 40);
 }
 {                                                                          // SCL: the sheet of music, and back
   const scl = () => { ex.web_buttons(1 << 1); render(60); ex.web_buttons(0); render(300); };
@@ -156,6 +187,7 @@ for (let s = 0; s < nsongs; s++) {
   let lit = true, n = 0;
   for (; sk(s, n) !== 99; n++) {
     const k = sk(s, n);
+    if (n && sk(s, n - 1) === k) render(200);                          // (the same key again: dark a moment first)
     if (!((ex.web_lit_keys() >> k) & 1) || px(keyX(k), keyY(k)) === BG) lit = false;
     press(k);
   }
@@ -165,14 +197,14 @@ for (let s = 0; s < nsongs; s++) {
   check(`song ${s}: ${n} notes, each key lit in turn, a cheer at the end`, song() === s && lit && cheer);
   render(3500);
 }
-{                                                                          // SEQ at LEVEL 3: the tune and its chord sound
+{                                                                          // PLAY at LEVEL 3: the tune and its chord sound
   ex.web_enc(EN.ALGO, 1); render(200); ex.web_enc(EN.ALGO, 1); render(200);
   while (song() !== 0) { ex.web_enc(EN.SELECT, 1); render(300); }
-  ex.web_buttons(1 << 9); render(60); ex.web_buttons(0);
+  ex.web_buttons(1 << 10); render(60); ex.web_buttons(0);
   let most = 0;
   for (let t = 0; t < 3000; t += 50) { render(50); most = Math.max(most, ex.web_voices(0)); }
-  ex.web_buttons(1 << 9); render(60); ex.web_buttons(0); render(800);
-  check(`SEQ at LEVEL 3: the chord sounds with the tune (${most} voices at once)`, most >= 3);
+  ex.web_buttons(1 << 10); render(60); ex.web_buttons(0); render(800);
+  check(`PLAY at LEVEL 3: the chord sounds with the tune (${most} voices at once)`, most >= 3);
   check("..and stopped: every note let go", ex.web_voices(0) === 0);
   ex.web_enc(EN.ALGO, -1); render(200); ex.web_enc(EN.ALGO, -1); render(200);
 }
