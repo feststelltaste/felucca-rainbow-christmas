@@ -5,7 +5,8 @@
 or Edge without a window.
 
   tools/manual/make_manual.py [--lang de|en] [build/emu/felucca.wasm] [OUT.pdf]
-      (default: German, build/manual/Anleitung-Weihnachtsmodus.pdf; English: build/manual/Manual-Christmas-Mode.pdf)
+      (default: German, build/manual/Anleitung-Weihnachtsmodus.pdf; English: build/manual/Manual-Christmas-Mode.pdf;
+       without OUT, the PDF and pictures of the screen go to the site too: landing/ for English, landing/de/)
 
 Needs node, Pillow, and Chrome or Edge (CHROME=path; on WSL the Windows one is found). Run after the browser build in
 that language (German: web/emu/build.sh with KID_LANG=de, as CHRISTMAS.md says; English: the plain build), so the
@@ -55,6 +56,9 @@ LANGS = {   # each manual: its page, its PDF, the song its pictures show, the da
     "de": ("anleitung.html", "Anleitung-Weihnachtsmodus.pdf", "STILLE NACHT", "%d.%m.%Y", "Lieder"),
     "en": ("manual_en.html", "Manual-Christmas-Mode.pdf", "SILENT NIGHT", "%d %B %Y", "songs"),
 }
+
+
+SITE_SHOTS = ["start", "hold", "level4", "sheet", "listen", "done"]   # (the site's pictures, landing/screens/)
 
 
 def panel(work, exe, lang):
@@ -119,6 +123,18 @@ def main(argv):
                     url], check=True, capture_output=True)
     if not out.exists():
         raise SystemExit(f"make_manual: no PDF from {exe}")
+    if len(argv) < 2:                                     # (the site's copy: the PDF and pictures of the screen, landing/)
+        site = ROOT / "landing" / ("" if lang == "en" else lang)
+        (site / "screens").mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(out, site / pdf)
+        for name in SITE_SHOTS:
+            Image.open(work / f"{name}.png").save(site / "screens" / f"{name}.png", optimize=True)
+        if lang == "en":                                  # (the link's preview card: the FM-1, 1200 x 630)
+            card = Image.new("RGB", (1200, 630), (14, 22, 46))
+            im = Image.open(work / "panel.png").convert("RGB")
+            im.thumbnail((1140, 590))
+            card.paste(im, ((1200 - im.width) // 2, (630 - im.height) // 2))
+            card.save(ROOT / "landing" / "card.png", optimize=True)
     pages = out.read_bytes().count(b"/Type /Page") - out.read_bytes().count(b"/Type /Pages")   # (the real pages)
     print(f"manual: {out} ({out.stat().st_size // 1024} KB, {pages} pages of A4)")
 

@@ -1,0 +1,95 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only
+     Christmas mode's page (de). The workflow (.github/workflows/rainbow.yml) copies landing/ to the site and fills in
+     @SITE@ and @REPO@. The PDF and screens/ come from tools/manual/make_manual.py. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weihnachtsmodus für das FM-1</title>
+<meta name="description" content="Ein Weihnachtslieder-Spiel für das M-VAVE FM-1. Die richtige Taste leuchtet, das Kind spielt die Melodie, und zwanzig alte Lieder kommen aus einem kleinen Synthesizer. Von einem Finger bis zu Akkorden mit beiden Händen.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Weihnachtsmodus für das FM-1">
+<meta property="og:description" content="Ein Weihnachtslieder-Spiel für das M-VAVE FM-1. Die richtige Taste leuchtet, das Kind spielt die Melodie, und zwanzig alte Lieder kommen aus einem kleinen Synthesizer. Von einem Finger bis zu Akkorden mit beiden Händen.">
+<meta property="og:image" content="@SITE@/card.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230e162e'/%3E%3Cpath d='M8 2 L13 12 H3 Z' fill='%233fb46e'/%3E%3Crect x='7' y='12' width='2' height='2' fill='%23f0c454'/%3E%3C/svg%3E">
+<style>
+  :root { --bg: #0e162e; --panel: #18234a; --ink: #fff; --soft: #c8d2ec; --dim: #8e9abf; --red: #e0453a;
+          --green: #3fb46e; --gold: #f0c454; color-scheme: dark;
+          --font: ui-rounded, "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { background: var(--bg); }
+  body { margin: 0; color: var(--ink); font: 18px/1.55 var(--font); }
+  a { color: var(--gold); }
+  .stripe { height: 10px; background: repeating-linear-gradient(90deg, var(--red) 0 40px, #fff 40px 80px, var(--green) 80px 120px); }
+  main, footer { max-width: 920px; margin: 0 auto; padding-inline: 16px; }
+  h1 { font-size: clamp(2.3rem, 8vw, 4rem); line-height: 1.05; margin: 40px 0 12px; color: var(--red); }
+  h1 span { color: var(--green); }
+  h2 { font-size: 1.6rem; margin: 52px 0 14px; color: var(--gold); }
+  .lede { font-size: 1.2rem; color: var(--soft); max-width: 36em; margin: 0 0 24px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 28px; }
+  .btn { display: inline-flex; align-items: center; min-height: 50px; padding: 0 24px; border-radius: 14px; font-weight: 700;
+         text-decoration: none; color: var(--bg); background: var(--gold); }
+  .btn.alt { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--green); }
+  .btn:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  .panel { display: block; width: 100%; height: auto; border-radius: 16px; }
+  .screens { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; padding: 0; margin: 0; list-style: none; }
+  .screens li { background: var(--panel); border-radius: 16px; overflow: hidden; }
+  .screens img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+  .screens p { margin: 0; padding: 10px 14px 14px; font-size: .95rem; color: var(--soft); line-height: 1.35; }
+  .screens b { display: block; color: var(--ink); }
+  .facts { padding-left: 1.2em; } .facts li { margin: 6px 0; }
+  .songs { color: var(--soft); }
+  .note { background: var(--panel); border-left: 4px solid var(--gold); border-radius: 10px; padding: 12px 16px; color: var(--soft); }
+  footer { margin-top: 60px; padding-block: 24px 40px; color: var(--dim); font-size: .95rem; border-top: 1px solid var(--panel); }
+  @media (min-width: 640px) { .screens { grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+<div class="stripe"></div>
+<main>
+  <h1>Weihnachtsmodus <span>für das FM-1</span></h1>
+  <p class="lede">Ein Weihnachtslieder-Spiel für das M-VAVE FM-1. Die richtige Taste leuchtet, das Kind spielt die Melodie, und zwanzig alte Lieder kommen aus einem kleinen Synthesizer. Von einem Finger bis zu Akkorden mit beiden Händen.</p>
+  <div class="buttons">
+    <a class="btn" href="webapp/try/">Im Browser ausprobieren</a>
+    <a class="btn alt" href="webapp/installer/">Aufs FM-1 spielen</a>
+    <a class="btn alt" href="Anleitung-Weihnachtsmodus.pdf">Die Anleitung (PDF)</a>
+    <a class="btn alt" href="../" lang="en">In English</a>
+  </div>
+  <img class="panel" src="../card.png" alt="">
+
+  <h2>Auf dem Bildschirm</h2>
+  <ul class="screens">
+    <li><img src="screens/start.png" alt="" width="240" height="240"><p><b>Lied und Ton</b>Die Taste, die du drückst, leuchtet.</p></li>
+    <li><img src="screens/hold.png" alt="" width="240" height="240"><p><b>Halten</b>Der Balken läuft ab, dann kommt der nächste Ton.</p></li>
+    <li><img src="screens/level4.png" alt="" width="240" height="240"><p><b>Vier Stufen</b>MELODIE, MELODIE + BASS, MELODIE + AKKORD und AKKORDE.</p></li>
+    <li><img src="screens/sheet.png" alt="" width="240" height="240"><p><b>Echte Noten</b>SEL zeigt das Lied auf Notenlinien.</p></li>
+    <li><img src="screens/listen.png" alt="" width="240" height="240"><p><b>Erst zuhören</b>PLAY spielt das Lied einmal vor.</p></li>
+    <li><img src="screens/done.png" alt="" width="240" height="240"><p><b>Geschafft!</b>Am Ende gibt es Jubel.</p></li>
+  </ul>
+
+  <h2>Was es kann</h2>
+  <ul class="facts">
+    <li>20 Lieder, alle gemeinfrei, deutsche und englische gemischt.</li>
+    <li>4 Stufen: eine Taste, zwei Tasten, Melodie mit Akkord, Akkorde mit beiden Händen.</li>
+    <li>PLAY zum Anhören, KNOB 1 fürs Tempo, EDIT spielt das Lied immer wieder.</li>
+    <li>SEQ holt eine Begleitung dazu: Streicher, Chor, Orgel, Glocken oder Klavier. REC ist der Auftritt: Das Lied läuft weiter, du spielst mit.</li>
+    <li>20 Instrumente, Hall, Echo, und ENV- und LFO-Seiten, um den Klang zu formen.</li>
+    <li>Ein MIDI-Keyboard geht auch, über USB oder TRS.</li>
+  </ul>
+
+  <h2>Die Lieder</h2>
+  <p class="songs">ALLE JAHRE WIEDER, DECK THE HALLS, ES IST EIN ROS, IHR KINDERLEIN, JINGLE BELLS, JOY TO THE WORLD, KLING GLÖCKCHEN, LASST UNS FROH, LEISE RIESELT, MORGEN KINDER, O DU FRÖHLICHE, O TANNENBAUM, SCHNEEFLÖCKCHEN, STILLE NACHT, SÜSSER DIE GLOCKEN, TOCHTER ZION, VOM HIMMEL HOCH, WE WISH YOU, WEIHNACHT ÜBERALL, WEIHNACHTSMANN</p>
+
+  <h2>Vor dem Aufspielen</h2>
+  <div class="note">
+  <p>Läuft auf dem FM-1, auch auf den Geräten mit dem Logo unter dem Display (ab Herbst 2026, mit dem UCUN-UC25HQ80-Flash). Auf eins davon wurde es am 29.11.2026 aufgespielt.</p>
+  <p>M-VAVEs Original-Firmware und M-UPGRADE bereithalten. Im Installer geht es mit „Return to official V15“ zurück; auf einem Gerät von 2026 ist dieser Weg noch nicht ausprobiert.</p>
+  <p>HOME und SAVE zusammen 3 Sekunden halten: normales Felucca. Beim nächsten Einschalten ist der Weihnachtsmodus wieder da.</p>
+  </div>
+</main>
+<footer>
+  <p>Der Weihnachtsmodus ist abgeleitet von <a href="https://github.com/joshbartlettband-web/felucca-rainbow">Rainbow mode</a> (Josh Bartlett) und <a href="https://github.com/hugelton/Felucca">Felucca</a> (Leo Kuroshita, Hügelton Instruments). GPL-3.0. Nicht von M-VAVE. · <a href="https://github.com/@REPO@">github.com/@REPO@</a> · <a href="https://github.com/@REPO@/blob/main/CREDITS.md">Credits</a></p>
+</footer>
+</body>
+</html>
