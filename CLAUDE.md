@@ -31,7 +31,8 @@ the screen and the order of work are in `CHRISTMAS.md`: read it first, follow it
 - The German browser build is the one to look at (the steps are in `CHRISTMAS.md`, "Anleitung (PDF)"); serve it
   with `python3 -m http.server -d build/emu 8790` and the user opens http://localhost:8790/.
 - `web/emu/xmas_test.mjs` checks Christmas mode; `tests/run_tests.sh` also runs Rainbow mode's own tests on a
-  `KID_XMAS=0` build. Two failures there were in the repo before this fork (`CHRISTMAS.md` names them).
+  `KID_XMAS=0` build. After every change to `kid.c`, build that one too (`EMU_CFLAGS=-DKID_XMAS=0 sh web/emu/build.sh`,
+  then `node web/emu/kid_test.mjs build/emu/felucca.wasm`): anything of Christmas mode's outside `#if KID_XMAS` breaks it. Two failures there were in the repo before this fork (`CHRISTMAS.md` names them).
 
 ## The manual (PDF)
 

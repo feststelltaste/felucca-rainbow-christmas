@@ -2137,8 +2137,10 @@ static void kid_preview_stop(void)                             /* PLAY's listeni
             kid_sing(k, 0);
     kid.f_prev_on = kid.f_prev_ms = kid.f_prev_chord = 0;
     kid.f_prev_go = 0;
+#if KID_XMAS
     if (kid.f_preview && kid.f_accomp)
         kid_band_chord(XQ_NONE);
+#endif
     if (kid.f_preview) {
         kid.f_preview = 0;
         kid.f_pos = 0;
